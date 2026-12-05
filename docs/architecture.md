@@ -1,6 +1,6 @@
 # 架构说明
 
-调用方向建议为：`adapter → biz → domain`，基础设施与外部集成由 `infra` 和 `integration` 提供实现。领域层不依赖传输协议、数据库或第三方 SDK。
+调用方向建议为：`adapter → application → domain`，基础设施与外部集成由 `infra` 和 `integration` 提供实现。领域层不依赖传输协议、数据库或第三方 SDK。
 
 | 目录            | 职责 |
 |---------------| --- |
