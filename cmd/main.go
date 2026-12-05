@@ -52,10 +52,12 @@ func main() {
 	createOrder := biz.NewCreateOrderService(repository)
 	getOrder := biz.NewGetOrderService(repository)
 	listOrders := biz.NewListOrdersService(repository)
+	updateOrder := biz.NewUpdateOrderService(repository)
 	router := controller.NewRouter(
 		controller.NewCreateOrderController(createOrder),
 		controller.NewGetOrderController(getOrder),
 		controller.NewListOrdersController(listOrders),
+		controller.NewUpdateOrderController(updateOrder),
 	)
 	server := &http.Server{Addr: applicationConfig.HTTPAddress, Handler: router}
 

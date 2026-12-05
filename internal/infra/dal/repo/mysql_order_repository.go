@@ -8,6 +8,7 @@ import (
 
 	domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // GormOrderRepository persists module-A orders in MySQL through GORM.
@@ -28,9 +29,12 @@ func AutoMigrateOrder(db *gorm.DB) error {
 	return db.AutoMigrate(&orderRecord{})
 }
 
-// Save creates a new order or updates every persisted field when the ID already exists.
+// Save creates a new order or updates mutable fields when the ID already exists.
 func (r *GormOrderRepository) Save(ctx context.Context, order domain.Order) error {
-	return r.db.WithContext(ctx).Save(orderRecordFromDomain(order)).Error
+	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "id"}},
+		DoUpdates: clause.AssignmentColumns([]string{"user_id", "status"}),
+	}).Create(orderRecordFromDomain(order)).Error
 }
 
 func (r *GormOrderRepository) FindByID(ctx context.Context, id string) (domain.Order, error) {

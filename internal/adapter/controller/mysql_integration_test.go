@@ -39,6 +39,7 @@ func TestOrderHTTPMySQLIntegration(t *testing.T) {
 		NewCreateOrderController(biz.NewCreateOrderService(repository)),
 		NewGetOrderController(biz.NewGetOrderService(repository)),
 		NewListOrdersController(biz.NewListOrdersService(repository)),
+		NewUpdateOrderController(biz.NewUpdateOrderService(repository)),
 	)
 
 	createdIDs := make([]string, 0, 12)
@@ -66,6 +67,29 @@ func TestOrderHTTPMySQLIntegration(t *testing.T) {
 	router.ServeHTTP(getResponse, getRequest)
 	if getResponse.Code != http.StatusOK {
 		t.Fatalf("get status = %d, body = %s", getResponse.Code, getResponse.Body.String())
+	}
+
+	updateRequest := httptest.NewRequest(http.MethodPut, "/v1/orders/"+createdIDs[0], bytes.NewBufferString(`{"userId":"mysql-user-updated"}`))
+	updateRequest.Header.Set("Content-Type", "application/json")
+	updateResponse := httptest.NewRecorder()
+	router.ServeHTTP(updateResponse, updateRequest)
+	if updateResponse.Code != http.StatusOK {
+		t.Fatalf("update status = %d, body = %s", updateResponse.Code, updateResponse.Body.String())
+	}
+	verifyRequest := httptest.NewRequest(http.MethodGet, "/v1/orders/"+createdIDs[0], nil)
+	verifyResponse := httptest.NewRecorder()
+	router.ServeHTTP(verifyResponse, verifyRequest)
+	if verifyResponse.Code != http.StatusOK {
+		t.Fatalf("verify status = %d, body = %s", verifyResponse.Code, verifyResponse.Body.String())
+	}
+	var verified struct {
+		UserID string `json:"userId"`
+	}
+	if err := json.Unmarshal(verifyResponse.Body.Bytes(), &verified); err != nil {
+		t.Fatalf("decode verify response: %v", err)
+	}
+	if verified.UserID != "mysql-user-updated" {
+		t.Fatalf("updated userId = %q, want %q", verified.UserID, "mysql-user-updated")
 	}
 
 	listRequest := httptest.NewRequest(http.MethodGet, "/v1/orders?page=2&pageSize=5", nil)

@@ -69,6 +69,64 @@ func TestNewRouter_GetOrderNotFound(t *testing.T) {
 	}
 }
 
+func TestNewRouter_UpdateOrder(t *testing.T) {
+	router, _ := testRouter()
+	createRequest := httptest.NewRequest(http.MethodPost, "/v1/orders", bytes.NewBufferString(`{"userId":"user-before"}`))
+	createRequest.Header.Set("Content-Type", "application/json")
+	createResponse := httptest.NewRecorder()
+	router.ServeHTTP(createResponse, createRequest)
+	if createResponse.Code != http.StatusCreated {
+		t.Fatalf("create status = %d, want %d", createResponse.Code, http.StatusCreated)
+	}
+
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(createResponse.Body.Bytes(), &created); err != nil {
+		t.Fatalf("decode create response: %v", err)
+	}
+
+	updateRequest := httptest.NewRequest(http.MethodPut, "/v1/orders/"+created.ID, bytes.NewBufferString(`{"userId":"user-after"}`))
+	updateRequest.Header.Set("Content-Type", "application/json")
+	updateResponse := httptest.NewRecorder()
+	router.ServeHTTP(updateResponse, updateRequest)
+	if updateResponse.Code != http.StatusOK {
+		t.Fatalf("update status = %d, want %d; body = %s", updateResponse.Code, http.StatusOK, updateResponse.Body.String())
+	}
+
+	var updated struct {
+		UserID string `json:"userId"`
+	}
+	if err := json.Unmarshal(updateResponse.Body.Bytes(), &updated); err != nil {
+		t.Fatalf("decode update response: %v", err)
+	}
+	if updated.UserID != "user-after" {
+		t.Fatalf("userId = %q, want %q", updated.UserID, "user-after")
+	}
+}
+
+func TestNewRouter_UpdateOrderRejectsMissingOrder(t *testing.T) {
+	router, _ := testRouter()
+	request := httptest.NewRequest(http.MethodPut, "/v1/orders/missing", bytes.NewBufferString(`{"userId":"user"}`))
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, request)
+	if response.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want %d; body = %s", response.Code, http.StatusNotFound, response.Body.String())
+	}
+}
+
+func TestNewRouter_UpdateOrderRejectsBlankUserID(t *testing.T) {
+	router, _ := testRouter()
+	request := httptest.NewRequest(http.MethodPut, "/v1/orders/missing", bytes.NewBufferString(`{"userId":"   "}`))
+	request.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, request)
+	if response.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want %d; body = %s", response.Code, http.StatusNotFound, response.Body.String())
+	}
+}
+
 func TestNewRouter_ListOrders(t *testing.T) {
 	router, repository := testRouter()
 	for index := 0; index < 12; index++ {
@@ -141,9 +199,11 @@ func testRouter() (*gin.Engine, *infra.MemoryOrderRepository) {
 	createService := biz.NewCreateOrderService(repository)
 	getService := biz.NewGetOrderService(repository)
 	listService := biz.NewListOrdersService(repository)
+	updateService := biz.NewUpdateOrderService(repository)
 	return NewRouter(
 		NewCreateOrderController(createService),
 		NewGetOrderController(getService),
 		NewListOrdersController(listService),
+		NewUpdateOrderController(updateService),
 	), repository
 }

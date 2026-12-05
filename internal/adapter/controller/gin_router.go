@@ -13,7 +13,7 @@ import (
 )
 
 // NewRouter registers every HTTP endpoint exposed by this service.
-func NewRouter(createOrder CreateOrderController, getOrder GetOrderController, listOrders ListOrdersController) *gin.Engine {
+func NewRouter(createOrder CreateOrderController, getOrder GetOrderController, listOrders ListOrdersController, updateOrder UpdateOrderController) *gin.Engine {
 	router := gin.New()
 	router.Use(gin.Logger(), gin.Recovery())
 
@@ -22,6 +22,7 @@ func NewRouter(createOrder CreateOrderController, getOrder GetOrderController, l
 	v1.POST("/orders", createOrder.handleCreate)
 	v1.GET("/orders", listOrders.handleList)
 	v1.GET("/orders/:id", getOrder.handleGet)
+	v1.PUT("/orders/:id", updateOrder.handleUpdate)
 	return router
 }
 
@@ -50,6 +51,21 @@ func (c CreateOrderController) handleCreate(ctx *gin.Context) {
 
 func (c GetOrderController) handleGet(ctx *gin.Context) {
 	response, err := c.Handle(ctx.Request.Context(), ctx.Param("id"))
+	if err != nil {
+		writeOrderError(ctx, err)
+		return
+	}
+	ctx.JSON(http.StatusOK, response)
+}
+
+func (c UpdateOrderController) handleUpdate(ctx *gin.Context) {
+	var body createOrderBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "userId is required"})
+		return
+	}
+
+	response, err := c.Handle(ctx.Request.Context(), ctx.Param("id"), strings.TrimSpace(body.UserID))
 	if err != nil {
 		writeOrderError(ctx, err)
 		return

@@ -33,6 +33,15 @@ func NewOrder(id, userID string) (Order, error) {
 	return Order{ID: id, UserID: userID, Status: StatusCreated}, nil
 }
 
+// WithUserID applies the supported order modification while preserving its identity and status.
+func (o Order) WithUserID(userID string) (Order, error) {
+	if o.ID == "" || userID == "" {
+		return Order{}, ErrInvalidOrder
+	}
+	o.UserID = userID
+	return o, nil
+}
+
 // Repository is the domain-owned persistence port.
 type Repository interface {
 	Save(context.Context, Order) error
