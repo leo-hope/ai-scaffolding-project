@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package scaffold.v1;
+
+option go_package = "github.com/your-org/ai-scaffolding-project/api/gen;gen";
+
+service HealthService {
+  rpc Check(HealthCheckRequest) returns (HealthCheckResponse);
+}
+
+message HealthCheckRequest {}
+
+message HealthCheckResponse {
+  string status = 1;
+}
