@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
+	orderdomain "github.com/your-org/ai-scaffolding-project/internal/domain/order"
 )
 
 // MemoryOrderRepository is a replaceable example; use a database-backed repository in production.
@@ -17,7 +17,7 @@ type MemoryOrderRepository struct {
 }
 
 type memoryOrder struct {
-	order     domain.Order
+	order     orderdomain.Order
 	createdAt time.Time
 }
 
@@ -25,7 +25,7 @@ func NewMemoryOrderRepository() *MemoryOrderRepository {
 	return &MemoryOrderRepository{orders: make(map[string]memoryOrder)}
 }
 
-func (r *MemoryOrderRepository) Save(_ context.Context, order domain.Order) error {
+func (r *MemoryOrderRepository) Save(_ context.Context, order orderdomain.Order) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	order.UpdatedAt = time.Now().UTC()
@@ -38,17 +38,17 @@ func (r *MemoryOrderRepository) Save(_ context.Context, order domain.Order) erro
 	return nil
 }
 
-func (r *MemoryOrderRepository) FindByID(_ context.Context, id string) (domain.Order, error) {
+func (r *MemoryOrderRepository) FindByID(_ context.Context, id string) (orderdomain.Order, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	stored, found := r.orders[id]
 	if !found {
-		return domain.Order{}, domain.ErrOrderNotFound
+		return orderdomain.Order{}, orderdomain.ErrOrderNotFound
 	}
 	return stored.order, nil
 }
 
-func (r *MemoryOrderRepository) List(_ context.Context, query domain.PageQuery) (domain.OrderPage, error) {
+func (r *MemoryOrderRepository) List(_ context.Context, query orderdomain.PageQuery) (orderdomain.Page, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
@@ -65,15 +65,15 @@ func (r *MemoryOrderRepository) List(_ context.Context, query domain.PageQuery) 
 
 	offset := (query.Page - 1) * query.PageSize
 	if offset >= len(orders) {
-		return domain.OrderPage{Items: []domain.Order{}, Total: int64(len(orders))}, nil
+		return orderdomain.Page{Items: []orderdomain.Order{}, Total: int64(len(orders))}, nil
 	}
 	end := offset + query.PageSize
 	if end > len(orders) {
 		end = len(orders)
 	}
-	items := make([]domain.Order, 0, end-offset)
+	items := make([]orderdomain.Order, 0, end-offset)
 	for _, order := range orders[offset:end] {
 		items = append(items, order.order)
 	}
-	return domain.OrderPage{Items: items, Total: int64(len(orders))}, nil
+	return orderdomain.Page{Items: items, Total: int64(len(orders))}, nil
 }

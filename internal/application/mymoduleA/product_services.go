@@ -4,20 +4,20 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
+	productdomain "github.com/your-org/ai-scaffolding-project/internal/domain/product"
 )
 
 type CreateProductRequest struct {
 	Name   string
 	Price  int64
-	Status domain.ProductStatus
+	Status productdomain.Status
 }
 
 type UpdateProductRequest struct {
 	ID     string
 	Name   string
 	Price  int64
-	Status domain.ProductStatus
+	Status productdomain.Status
 }
 
 type ListProductsRequest struct {
@@ -26,45 +26,45 @@ type ListProductsRequest struct {
 }
 
 type ListProductsResult struct {
-	Items      []domain.Product
+	Items      []productdomain.Product
 	Total      int64
 	Page       int
 	PageSize   int
 	TotalPages int
 }
 
-type ProductService struct{ repository domain.ProductRepository }
+type ProductService struct{ repository productdomain.Repository }
 
-func NewProductService(repository domain.ProductRepository) ProductService {
+func NewProductService(repository productdomain.Repository) ProductService {
 	return ProductService{repository: repository}
 }
 
-func (s ProductService) Create(ctx context.Context, request CreateProductRequest) (domain.Product, error) {
-	product, err := domain.NewProduct(uuid.NewString(), request.Name, request.Price, request.Status)
+func (s ProductService) Create(ctx context.Context, request CreateProductRequest) (productdomain.Product, error) {
+	created, err := productdomain.New(uuid.NewString(), request.Name, request.Price, request.Status)
 	if err != nil {
-		return domain.Product{}, err
+		return productdomain.Product{}, err
 	}
-	if err := s.repository.Save(ctx, product); err != nil {
-		return domain.Product{}, err
+	if err := s.repository.Save(ctx, created); err != nil {
+		return productdomain.Product{}, err
 	}
-	return s.repository.FindByID(ctx, product.ID)
+	return s.repository.FindByID(ctx, created.ID)
 }
 
-func (s ProductService) Get(ctx context.Context, id string) (domain.Product, error) {
+func (s ProductService) Get(ctx context.Context, id string) (productdomain.Product, error) {
 	return s.repository.FindByID(ctx, id)
 }
 
-func (s ProductService) Update(ctx context.Context, request UpdateProductRequest) (domain.Product, error) {
+func (s ProductService) Update(ctx context.Context, request UpdateProductRequest) (productdomain.Product, error) {
 	product, err := s.repository.FindByID(ctx, request.ID)
 	if err != nil {
-		return domain.Product{}, err
+		return productdomain.Product{}, err
 	}
 	updated, err := product.WithAttributes(request.Name, request.Price, request.Status)
 	if err != nil {
-		return domain.Product{}, err
+		return productdomain.Product{}, err
 	}
 	if err := s.repository.Save(ctx, updated); err != nil {
-		return domain.Product{}, err
+		return productdomain.Product{}, err
 	}
 	return s.repository.FindByID(ctx, updated.ID)
 }
@@ -84,7 +84,7 @@ func (s ProductService) List(ctx context.Context, request ListProductsRequest) (
 	if request.PageSize < 1 || request.PageSize > MaxOrderPageSize {
 		return ListProductsResult{}, ErrOrderPageSizeOutOfRange
 	}
-	page, err := s.repository.List(ctx, domain.PageQuery{Page: request.Page, PageSize: request.PageSize})
+	page, err := s.repository.List(ctx, productdomain.PageQuery{Page: request.Page, PageSize: request.PageSize})
 	if err != nil {
 		return ListProductsResult{}, err
 	}
@@ -97,13 +97,13 @@ func (s ProductService) List(ctx context.Context, request ListProductsRequest) (
 	}, nil
 }
 
-func requireEnabledProduct(ctx context.Context, repository domain.ProductRepository, productID string) error {
-	product, err := repository.FindByID(ctx, productID)
+func requireEnabledProduct(ctx context.Context, repository productdomain.Repository, productID string) error {
+	found, err := repository.FindByID(ctx, productID)
 	if err != nil {
 		return err
 	}
-	if !product.IsEnabled() {
-		return domain.ErrProductDisabled
+	if !found.IsEnabled() {
+		return productdomain.ErrProductDisabled
 	}
 	return nil
 }

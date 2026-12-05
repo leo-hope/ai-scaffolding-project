@@ -8,7 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/your-org/ai-scaffolding-project/internal/adapter/assembler"
 	biz "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
-	domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
+	productdomain "github.com/your-org/ai-scaffolding-project/internal/domain/product"
 )
 
 type ProductController struct{ service biz.ProductService }
@@ -29,9 +29,9 @@ func (c ProductController) handleCreate(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid product request"})
 		return
 	}
-	status := domain.ProductStatus(strings.TrimSpace(body.Status))
+	status := productdomain.Status(strings.TrimSpace(body.Status))
 	if status == "" {
-		status = domain.ProductStatusEnabled
+		status = productdomain.StatusEnabled
 	}
 	product, err := c.service.Create(ctx.Request.Context(), biz.CreateProductRequest{Name: body.Name, Price: body.Price, Status: status})
 	if err != nil {
@@ -60,7 +60,7 @@ func (c ProductController) handleUpdate(ctx *gin.Context) {
 		ID:     ctx.Param("id"),
 		Name:   body.Name,
 		Price:  body.Price,
-		Status: domain.ProductStatus(strings.TrimSpace(body.Status)),
+		Status: productdomain.Status(strings.TrimSpace(body.Status)),
 	})
 	if err != nil {
 		writeProductError(ctx, err)
@@ -97,11 +97,11 @@ func (c ProductController) handleList(ctx *gin.Context) {
 }
 
 func writeProductError(ctx *gin.Context, err error) {
-	if errors.Is(err, domain.ErrProductNotFound) {
+	if errors.Is(err, productdomain.ErrProductNotFound) {
 		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
 		return
 	}
-	if errors.Is(err, domain.ErrInvalidProduct) {
+	if errors.Is(err, productdomain.ErrInvalidProduct) {
 		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
 		return
 	}

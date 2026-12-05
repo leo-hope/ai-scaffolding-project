@@ -3,7 +3,7 @@ package assembler
 import (
 	"time"
 
-	domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
+	productdomain "github.com/your-org/ai-scaffolding-project/internal/domain/product"
 )
 
 type ProductResponse struct {
@@ -22,11 +22,11 @@ type ProductPageResponse struct {
 	TotalPages int               `json:"totalPages"`
 }
 
-func ToProductResponse(product domain.Product) ProductResponse {
+func ToProductResponse(product productdomain.Product) ProductResponse {
 	return ProductResponse{ID: product.ID, Name: product.Name, Price: product.Price, Status: string(product.Status), UpdatedAt: product.UpdatedAt}
 }
 
-func ToProductPageResponse(products []domain.Product, total int64, page, pageSize, totalPages int) ProductPageResponse {
+func ToProductPageResponse(products []productdomain.Product, total int64, page, pageSize, totalPages int) ProductPageResponse {
 	items := make([]ProductResponse, 0, len(products))
 	for _, product := range products {
 		items = append(items, ToProductResponse(product))

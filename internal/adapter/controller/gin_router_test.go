@@ -12,7 +12,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	biz "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
-	domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
+	orderdomain "github.com/your-org/ai-scaffolding-project/internal/domain/order"
+	productdomain "github.com/your-org/ai-scaffolding-project/internal/domain/product"
 	infra "github.com/your-org/ai-scaffolding-project/internal/infra/mymoduleA"
 )
 
@@ -140,7 +141,7 @@ func TestNewRouter_ListOrders(t *testing.T) {
 	router, repository := testRouter()
 	for index := 0; index < 12; index++ {
 		id := fmt.Sprintf("order-%02d", index)
-		if err := repository.Save(context.Background(), domain.Order{ID: id, UserID: "user", ProductID: "product-enabled", Status: domain.StatusCreated}); err != nil {
+		if err := repository.Save(context.Background(), orderdomain.Order{ID: id, UserID: "user", ProductID: "product-enabled", Status: orderdomain.StatusCreated}); err != nil {
 			t.Fatalf("seed order: %v", err)
 		}
 	}
@@ -206,10 +207,10 @@ func testRouter() (*gin.Engine, *infra.MemoryOrderRepository) {
 	gin.SetMode(gin.TestMode)
 	repository := infra.NewMemoryOrderRepository()
 	productRepository := infra.NewMemoryProductRepository()
-	if err := productRepository.Save(context.Background(), domain.Product{ID: "product-enabled", Name: "Product", Price: 100, Status: domain.ProductStatusEnabled}); err != nil {
+	if err := productRepository.Save(context.Background(), productdomain.Product{ID: "product-enabled", Name: "Product", Price: 100, Status: productdomain.StatusEnabled}); err != nil {
 		panic(err)
 	}
-	if err := productRepository.Save(context.Background(), domain.Product{ID: "product-disabled", Name: "Disabled product", Price: 100, Status: domain.ProductStatusDisabled}); err != nil {
+	if err := productRepository.Save(context.Background(), productdomain.Product{ID: "product-disabled", Name: "Disabled product", Price: 100, Status: productdomain.StatusDisabled}); err != nil {
 		panic(err)
 	}
 	createService := biz.NewCreateOrderService(repository, productRepository)

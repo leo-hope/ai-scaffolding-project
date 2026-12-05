@@ -9,7 +9,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	biz "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
-	domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
+	orderdomain "github.com/your-org/ai-scaffolding-project/internal/domain/order"
+	productdomain "github.com/your-org/ai-scaffolding-project/internal/domain/product"
 )
 
 // NewRouter registers every HTTP endpoint exposed by this service.
@@ -112,15 +113,15 @@ func parsePageQuery(ctx *gin.Context, name string, defaultValue int) (int, error
 }
 
 func writeOrderError(ctx *gin.Context, err error) {
-	if errors.Is(err, domain.ErrOrderNotFound) {
+	if errors.Is(err, orderdomain.ErrOrderNotFound) {
 		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
 		return
 	}
-	if errors.Is(err, domain.ErrInvalidOrder) {
+	if errors.Is(err, orderdomain.ErrInvalidOrder) {
 		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
 		return
 	}
-	if errors.Is(err, domain.ErrProductNotFound) || errors.Is(err, domain.ErrProductDisabled) {
+	if errors.Is(err, productdomain.ErrProductNotFound) || errors.Is(err, productdomain.ErrProductDisabled) {
 		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
 		return
 	}

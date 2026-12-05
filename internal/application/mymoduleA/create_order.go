@@ -5,7 +5,8 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
+	orderdomain "github.com/your-org/ai-scaffolding-project/internal/domain/order"
+	productdomain "github.com/your-org/ai-scaffolding-project/internal/domain/product"
 )
 
 type CreateOrderRequest struct {
@@ -14,24 +15,24 @@ type CreateOrderRequest struct {
 }
 
 type CreateOrderService struct {
-	repository        domain.Repository
-	productRepository domain.ProductRepository
+	repository        orderdomain.Repository
+	productRepository productdomain.Repository
 }
 
-func NewCreateOrderService(repository domain.Repository, productRepository domain.ProductRepository) CreateOrderService {
+func NewCreateOrderService(repository orderdomain.Repository, productRepository productdomain.Repository) CreateOrderService {
 	return CreateOrderService{repository: repository, productRepository: productRepository}
 }
 
-func (s CreateOrderService) Execute(ctx context.Context, request CreateOrderRequest) (domain.Order, error) {
+func (s CreateOrderService) Execute(ctx context.Context, request CreateOrderRequest) (orderdomain.Order, error) {
 	if err := requireEnabledProduct(ctx, s.productRepository, request.ProductID); err != nil {
-		return domain.Order{}, err
+		return orderdomain.Order{}, err
 	}
-	order, err := domain.NewOrder(uuid.NewString(), request.UserID, request.ProductID)
+	created, err := orderdomain.New(uuid.NewString(), request.UserID, request.ProductID)
 	if err != nil {
-		return domain.Order{}, err
+		return orderdomain.Order{}, err
 	}
-	if err := s.repository.Save(ctx, order); err != nil {
-		return domain.Order{}, err
+	if err := s.repository.Save(ctx, created); err != nil {
+		return orderdomain.Order{}, err
 	}
-	return s.repository.FindByID(ctx, order.ID)
+	return s.repository.FindByID(ctx, created.ID)
 }

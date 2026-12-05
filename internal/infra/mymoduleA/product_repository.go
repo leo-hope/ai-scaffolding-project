@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
+	productdomain "github.com/your-org/ai-scaffolding-project/internal/domain/product"
 )
 
 // MemoryProductRepository is used by HTTP unit tests and local examples.
@@ -16,17 +16,17 @@ type MemoryProductRepository struct {
 }
 
 type memoryProduct struct {
-	product   domain.Product
+	product   productdomain.Product
 	createdAt time.Time
 }
 
-var _ domain.ProductRepository = (*MemoryProductRepository)(nil)
+var _ productdomain.Repository = (*MemoryProductRepository)(nil)
 
 func NewMemoryProductRepository() *MemoryProductRepository {
 	return &MemoryProductRepository{products: make(map[string]memoryProduct)}
 }
 
-func (r *MemoryProductRepository) Save(_ context.Context, product domain.Product) error {
+func (r *MemoryProductRepository) Save(_ context.Context, product productdomain.Product) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	product.UpdatedAt = time.Now().UTC()
@@ -39,17 +39,17 @@ func (r *MemoryProductRepository) Save(_ context.Context, product domain.Product
 	return nil
 }
 
-func (r *MemoryProductRepository) FindByID(_ context.Context, id string) (domain.Product, error) {
+func (r *MemoryProductRepository) FindByID(_ context.Context, id string) (productdomain.Product, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	stored, found := r.products[id]
 	if !found {
-		return domain.Product{}, domain.ErrProductNotFound
+		return productdomain.Product{}, productdomain.ErrProductNotFound
 	}
 	return stored.product, nil
 }
 
-func (r *MemoryProductRepository) List(_ context.Context, query domain.PageQuery) (domain.ProductPage, error) {
+func (r *MemoryProductRepository) List(_ context.Context, query productdomain.PageQuery) (productdomain.Page, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	products := make([]memoryProduct, 0, len(r.products))
@@ -64,15 +64,15 @@ func (r *MemoryProductRepository) List(_ context.Context, query domain.PageQuery
 	})
 	offset := (query.Page - 1) * query.PageSize
 	if offset >= len(products) {
-		return domain.ProductPage{Items: []domain.Product{}, Total: int64(len(products))}, nil
+		return productdomain.Page{Items: []productdomain.Product{}, Total: int64(len(products))}, nil
 	}
 	end := offset + query.PageSize
 	if end > len(products) {
 		end = len(products)
 	}
-	items := make([]domain.Product, 0, end-offset)
+	items := make([]productdomain.Product, 0, end-offset)
 	for _, product := range products[offset:end] {
 		items = append(items, product.product)
 	}
-	return domain.ProductPage{Items: items, Total: int64(len(products))}, nil
+	return productdomain.Page{Items: items, Total: int64(len(products))}, nil
 }

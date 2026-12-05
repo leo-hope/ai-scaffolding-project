@@ -4,7 +4,7 @@ package assembler
 import (
 	"time"
 
-	domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
+	orderdomain "github.com/your-org/ai-scaffolding-project/internal/domain/order"
 )
 
 type OrderResponse struct {
@@ -23,11 +23,11 @@ type OrderPageResponse struct {
 	TotalPages int             `json:"totalPages"`
 }
 
-func ToOrderResponse(order domain.Order) OrderResponse {
+func ToOrderResponse(order orderdomain.Order) OrderResponse {
 	return OrderResponse{ID: order.ID, UserID: order.UserID, ProductID: order.ProductID, Status: string(order.Status), UpdatedAt: order.UpdatedAt}
 }
 
-func ToOrderPageResponse(orders []domain.Order, total int64, page, pageSize, totalPages int) OrderPageResponse {
+func ToOrderPageResponse(orders []orderdomain.Order, total int64, page, pageSize, totalPages int) OrderPageResponse {
 	items := make([]OrderResponse, 0, len(orders))
 	for _, order := range orders {
 		items = append(items, ToOrderResponse(order))

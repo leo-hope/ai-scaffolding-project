@@ -1,5 +1,5 @@
-// Package mymodulea contains the business rules for module A orders.
-package mymodulea
+// Package order contains the domain model and persistence port for orders.
+package order
 
 import (
 	"context"
@@ -24,14 +24,14 @@ type PageQuery struct {
 	PageSize int
 }
 
-// OrderPage is the domain result of an order list query.
-type OrderPage struct {
+// Page is the domain result of an order list query.
+type Page struct {
 	Items []Order
 	Total int64
 }
 
-// NewOrder applies the module's creation invariant.
-func NewOrder(id, userID, productID string) (Order, error) {
+// New applies the order creation invariant.
+func New(id, userID, productID string) (Order, error) {
 	if id == "" || userID == "" || productID == "" {
 		return Order{}, ErrInvalidOrder
 	}
@@ -52,12 +52,5 @@ func (o Order) WithAttributes(userID, productID string) (Order, error) {
 type Repository interface {
 	Save(context.Context, Order) error
 	FindByID(context.Context, string) (Order, error)
-	List(context.Context, PageQuery) (OrderPage, error)
-}
-
-// ProductRepository is the domain-owned port for products required by orders.
-type ProductRepository interface {
-	Save(context.Context, Product) error
-	FindByID(context.Context, string) (Product, error)
-	List(context.Context, PageQuery) (ProductPage, error)
+	List(context.Context, PageQuery) (Page, error)
 }

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
+	orderdomain "github.com/your-org/ai-scaffolding-project/internal/domain/order"
 )
 
 const (
@@ -25,7 +25,7 @@ type ListOrdersRequest struct {
 }
 
 type ListOrdersResult struct {
-	Items      []domain.Order
+	Items      []orderdomain.Order
 	Total      int64
 	Page       int
 	PageSize   int
@@ -33,9 +33,9 @@ type ListOrdersResult struct {
 }
 
 // ListOrdersService validates bounded pagination before querying the repository.
-type ListOrdersService struct{ repository domain.Repository }
+type ListOrdersService struct{ repository orderdomain.Repository }
 
-func NewListOrdersService(repository domain.Repository) ListOrdersService {
+func NewListOrdersService(repository orderdomain.Repository) ListOrdersService {
 	return ListOrdersService{repository: repository}
 }
 
@@ -47,7 +47,7 @@ func (s ListOrdersService) Execute(ctx context.Context, request ListOrdersReques
 		return ListOrdersResult{}, ErrOrderPageSizeOutOfRange
 	}
 
-	page, err := s.repository.List(ctx, domain.PageQuery{Page: request.Page, PageSize: request.PageSize})
+	page, err := s.repository.List(ctx, orderdomain.PageQuery{Page: request.Page, PageSize: request.PageSize})
 	if err != nil {
 		return ListOrdersResult{}, err
 	}

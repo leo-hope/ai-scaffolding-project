@@ -3,7 +3,8 @@ package mymodulea
 import (
 	"context"
 
-	domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
+	orderdomain "github.com/your-org/ai-scaffolding-project/internal/domain/order"
+	productdomain "github.com/your-org/ai-scaffolding-project/internal/domain/product"
 )
 
 type UpdateOrderRequest struct {
@@ -14,28 +15,28 @@ type UpdateOrderRequest struct {
 
 // UpdateOrderService updates the fields that the order domain allows clients to modify.
 type UpdateOrderService struct {
-	repository        domain.Repository
-	productRepository domain.ProductRepository
+	repository        orderdomain.Repository
+	productRepository productdomain.Repository
 }
 
-func NewUpdateOrderService(repository domain.Repository, productRepository domain.ProductRepository) UpdateOrderService {
+func NewUpdateOrderService(repository orderdomain.Repository, productRepository productdomain.Repository) UpdateOrderService {
 	return UpdateOrderService{repository: repository, productRepository: productRepository}
 }
 
-func (s UpdateOrderService) Execute(ctx context.Context, request UpdateOrderRequest) (domain.Order, error) {
-	order, err := s.repository.FindByID(ctx, request.ID)
+func (s UpdateOrderService) Execute(ctx context.Context, request UpdateOrderRequest) (orderdomain.Order, error) {
+	existing, err := s.repository.FindByID(ctx, request.ID)
 	if err != nil {
-		return domain.Order{}, err
+		return orderdomain.Order{}, err
 	}
 	if err := requireEnabledProduct(ctx, s.productRepository, request.ProductID); err != nil {
-		return domain.Order{}, err
+		return orderdomain.Order{}, err
 	}
-	updated, err := order.WithAttributes(request.UserID, request.ProductID)
+	updated, err := existing.WithAttributes(request.UserID, request.ProductID)
 	if err != nil {
-		return domain.Order{}, err
+		return orderdomain.Order{}, err
 	}
 	if err := s.repository.Save(ctx, updated); err != nil {
-		return domain.Order{}, err
+		return orderdomain.Order{}, err
 	}
 	return s.repository.FindByID(ctx, updated.ID)
 }

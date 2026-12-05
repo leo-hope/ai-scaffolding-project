@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
+	productdomain "github.com/your-org/ai-scaffolding-project/internal/domain/product"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -13,7 +13,7 @@ import (
 // GormProductRepository persists products in MySQL through GORM.
 type GormProductRepository struct{ db *gorm.DB }
 
-var _ domain.ProductRepository = (*GormProductRepository)(nil)
+var _ productdomain.Repository = (*GormProductRepository)(nil)
 
 func NewGormProductRepository(db *gorm.DB) *GormProductRepository {
 	return &GormProductRepository{db: db}
@@ -23,42 +23,42 @@ func AutoMigrateProduct(db *gorm.DB) error {
 	return db.AutoMigrate(&productRecord{})
 }
 
-func (r *GormProductRepository) Save(ctx context.Context, product domain.Product) error {
+func (r *GormProductRepository) Save(ctx context.Context, product productdomain.Product) error {
 	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "id"}},
 		DoUpdates: clause.AssignmentColumns([]string{"name", "price", "status", "updated_at"}),
 	}).Create(productRecordFromDomain(product)).Error
 }
 
-func (r *GormProductRepository) FindByID(ctx context.Context, id string) (domain.Product, error) {
+func (r *GormProductRepository) FindByID(ctx context.Context, id string) (productdomain.Product, error) {
 	var record productRecord
 	err := r.db.WithContext(ctx).Where("id = ?", id).Take(&record).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return domain.Product{}, domain.ErrProductNotFound
+		return productdomain.Product{}, productdomain.ErrProductNotFound
 	}
 	if err != nil {
-		return domain.Product{}, err
+		return productdomain.Product{}, err
 	}
 	return record.toDomain(), nil
 }
 
-func (r *GormProductRepository) List(ctx context.Context, query domain.PageQuery) (domain.ProductPage, error) {
+func (r *GormProductRepository) List(ctx context.Context, query productdomain.PageQuery) (productdomain.Page, error) {
 	db := r.db.WithContext(ctx).Model(&productRecord{})
 	var total int64
 	if err := db.Count(&total).Error; err != nil {
-		return domain.ProductPage{}, err
+		return productdomain.Page{}, err
 	}
 
 	var records []productRecord
 	offset := (query.Page - 1) * query.PageSize
 	if err := db.Order("created_at DESC").Order("id DESC").Offset(offset).Limit(query.PageSize).Find(&records).Error; err != nil {
-		return domain.ProductPage{}, err
+		return productdomain.Page{}, err
 	}
-	items := make([]domain.Product, 0, len(records))
+	items := make([]productdomain.Product, 0, len(records))
 	for _, record := range records {
 		items = append(items, record.toDomain())
 	}
-	return domain.ProductPage{Items: items, Total: total}, nil
+	return productdomain.Page{Items: items, Total: total}, nil
 }
 
 type productRecord struct {
@@ -72,10 +72,10 @@ type productRecord struct {
 
 func (productRecord) TableName() string { return "products" }
 
-func productRecordFromDomain(product domain.Product) *productRecord {
+func productRecordFromDomain(product productdomain.Product) *productRecord {
 	return &productRecord{ID: product.ID, Name: product.Name, Price: product.Price, Status: string(product.Status), UpdatedAt: product.UpdatedAt}
 }
 
-func (r productRecord) toDomain() domain.Product {
-	return domain.Product{ID: r.ID, Name: r.Name, Price: r.Price, Status: domain.ProductStatus(r.Status), UpdatedAt: r.UpdatedAt}
+func (r productRecord) toDomain() productdomain.Product {
+	return productdomain.Product{ID: r.ID, Name: r.Name, Price: r.Price, Status: productdomain.Status(r.Status), UpdatedAt: r.UpdatedAt}
 }
