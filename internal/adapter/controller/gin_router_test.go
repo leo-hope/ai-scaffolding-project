@@ -15,7 +15,7 @@ import (
 	productapp "github.com/your-org/ai-scaffolding-project/internal/application/product"
 	orderdomain "github.com/your-org/ai-scaffolding-project/internal/domain/order"
 	productdomain "github.com/your-org/ai-scaffolding-project/internal/domain/product"
-	infra "github.com/your-org/ai-scaffolding-project/internal/infra/mymoduleA"
+	infra "github.com/your-org/ai-scaffolding-project/internal/infra/repository"
 )
 
 func TestNewRouter_Health(t *testing.T) {

@@ -1,4 +1,4 @@
-// Package mymoduleA contains public plugin contracts for module A.
+// Package repository contains public plugin contracts for module A.
 package mymoduleA
 
 import "context"
