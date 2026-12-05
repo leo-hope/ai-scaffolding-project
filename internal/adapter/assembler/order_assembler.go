@@ -9,6 +9,22 @@ type OrderResponse struct {
 	Status string `json:"status"`
 }
 
+type OrderPageResponse struct {
+	Items      []OrderResponse `json:"items"`
+	Total      int64           `json:"total"`
+	Page       int             `json:"page"`
+	PageSize   int             `json:"pageSize"`
+	TotalPages int             `json:"totalPages"`
+}
+
 func ToOrderResponse(order domain.Order) OrderResponse {
 	return OrderResponse{ID: order.ID, UserID: order.UserID, Status: string(order.Status)}
+}
+
+func ToOrderPageResponse(orders []domain.Order, total int64, page, pageSize, totalPages int) OrderPageResponse {
+	items := make([]OrderResponse, 0, len(orders))
+	for _, order := range orders {
+		items = append(items, ToOrderResponse(order))
+	}
+	return OrderPageResponse{Items: items, Total: total, Page: page, PageSize: pageSize, TotalPages: totalPages}
 }

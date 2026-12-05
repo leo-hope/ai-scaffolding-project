@@ -51,9 +51,11 @@ func main() {
 	repository := repo.NewGormOrderRepository(db)
 	createOrder := biz.NewCreateOrderService(repository)
 	getOrder := biz.NewGetOrderService(repository)
+	listOrders := biz.NewListOrdersService(repository)
 	router := controller.NewRouter(
 		controller.NewCreateOrderController(createOrder),
 		controller.NewGetOrderController(getOrder),
+		controller.NewListOrdersController(listOrders),
 	)
 	server := &http.Server{Addr: applicationConfig.HTTPAddress, Handler: router}
 

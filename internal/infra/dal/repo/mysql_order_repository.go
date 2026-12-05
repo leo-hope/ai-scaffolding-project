@@ -4,6 +4,7 @@ package repo
 import (
 	"context"
 	"errors"
+	"time"
 
 	domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
 	"gorm.io/gorm"
@@ -44,11 +45,31 @@ func (r *GormOrderRepository) FindByID(ctx context.Context, id string) (domain.O
 	return record.toDomain(), nil
 }
 
+func (r *GormOrderRepository) List(ctx context.Context, query domain.PageQuery) (domain.OrderPage, error) {
+	db := r.db.WithContext(ctx).Model(&orderRecord{})
+	var total int64
+	if err := db.Count(&total).Error; err != nil {
+		return domain.OrderPage{}, err
+	}
+
+	var records []orderRecord
+	offset := (query.Page - 1) * query.PageSize
+	if err := db.Order("created_at DESC").Order("id DESC").Offset(offset).Limit(query.PageSize).Find(&records).Error; err != nil {
+		return domain.OrderPage{}, err
+	}
+	items := make([]domain.Order, 0, len(records))
+	for _, record := range records {
+		items = append(items, record.toDomain())
+	}
+	return domain.OrderPage{Items: items, Total: total}, nil
+}
+
 // orderRecord is the infrastructure persistence model. Keep it separate from the domain entity.
 type orderRecord struct {
-	ID     string `gorm:"column:id;primaryKey"`
-	UserID string `gorm:"column:user_id"`
-	Status string `gorm:"column:status"`
+	ID        string    `gorm:"column:id;primaryKey"`
+	UserID    string    `gorm:"column:user_id"`
+	Status    string    `gorm:"column:status"`
+	CreatedAt time.Time `gorm:"column:created_at;autoCreateTime"`
 }
 
 func (orderRecord) TableName() string { return "orders" }

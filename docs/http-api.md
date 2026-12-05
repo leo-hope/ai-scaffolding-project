@@ -6,6 +6,7 @@ The service starts a Gin server on `:8080` by default. Override the listen addre
 | --- | --- | --- |
 | `GET` | `/healthz` | Liveness endpoint; responds with `{"status":"ok"}`. |
 | `POST` | `/v1/orders` | Creates the module-A order example. |
+| `GET` | `/v1/orders` | Lists orders with bounded offset pagination. |
 | `GET` | `/v1/orders/:id` | Reads a persisted module-A order. |
 
 Create an order:
@@ -23,6 +24,14 @@ Read the created order:
 ```bash
 curl http://localhost:8080/v1/orders/<id>
 ```
+
+List orders. `page` defaults to `1` and may not exceed `1000`; `pageSize` defaults to `10` and may not exceed `50`. Results are ordered by newest creation time first, with ID as a deterministic tie-breaker.
+
+```bash
+curl 'http://localhost:8080/v1/orders?page=1&pageSize=10'
+```
+
+The response includes `items`, `total`, `page`, `pageSize`, and `totalPages`. Invalid page values return `400 Bad Request` with an `error` message.
 
 Run the MySQL-backed integration test after the local setup script:
 

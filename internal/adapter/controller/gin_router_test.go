@@ -2,18 +2,21 @@ package controller
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/gin-gonic/gin"
 	biz "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
+	domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
 	infra "github.com/your-org/ai-scaffolding-project/internal/infra/mymoduleA"
 )
 
 func TestNewRouter_Health(t *testing.T) {
-	router := testRouter()
+	router, _ := testRouter()
 	request := httptest.NewRequest(http.MethodGet, "/healthz", nil)
 	response := httptest.NewRecorder()
 
@@ -28,7 +31,7 @@ func TestNewRouter_Health(t *testing.T) {
 }
 
 func TestNewRouter_CreateOrder(t *testing.T) {
-	router := testRouter()
+	router, _ := testRouter()
 	request := httptest.NewRequest(http.MethodPost, "/v1/orders", bytes.NewBufferString(`{"userId":"user-123"}`))
 	request.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
@@ -55,7 +58,7 @@ func TestNewRouter_CreateOrder(t *testing.T) {
 }
 
 func TestNewRouter_GetOrderNotFound(t *testing.T) {
-	router := testRouter()
+	router, _ := testRouter()
 	request := httptest.NewRequest(http.MethodGet, "/v1/orders/missing", nil)
 	response := httptest.NewRecorder()
 
@@ -66,10 +69,81 @@ func TestNewRouter_GetOrderNotFound(t *testing.T) {
 	}
 }
 
-func testRouter() *gin.Engine {
+func TestNewRouter_ListOrders(t *testing.T) {
+	router, repository := testRouter()
+	for index := 0; index < 12; index++ {
+		id := fmt.Sprintf("order-%02d", index)
+		if err := repository.Save(context.Background(), domain.Order{ID: id, UserID: "user", Status: domain.StatusCreated}); err != nil {
+			t.Fatalf("seed order: %v", err)
+		}
+	}
+
+	request := httptest.NewRequest(http.MethodGet, "/v1/orders", nil)
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, request)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d; body = %s", response.Code, http.StatusOK, response.Body.String())
+	}
+	var page struct {
+		Items []struct {
+			ID string `json:"id"`
+		} `json:"items"`
+		Total      int64 `json:"total"`
+		Page       int   `json:"page"`
+		PageSize   int   `json:"pageSize"`
+		TotalPages int   `json:"totalPages"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &page); err != nil {
+		t.Fatalf("decode list response: %v", err)
+	}
+	if len(page.Items) != 10 || page.Total != 12 || page.Page != 1 || page.PageSize != 10 || page.TotalPages != 2 {
+		t.Fatalf("unexpected page: %#v", page)
+	}
+	if page.Items[0].ID != "order-11" {
+		t.Fatalf("first item = %q, want newest order-11", page.Items[0].ID)
+	}
+
+	secondRequest := httptest.NewRequest(http.MethodGet, "/v1/orders?page=2&pageSize=5", nil)
+	secondResponse := httptest.NewRecorder()
+	router.ServeHTTP(secondResponse, secondRequest)
+	if secondResponse.Code != http.StatusOK {
+		t.Fatalf("second-page status = %d, want %d; body = %s", secondResponse.Code, http.StatusOK, secondResponse.Body.String())
+	}
+}
+
+func TestNewRouter_ListOrdersRejectsInvalidPagination(t *testing.T) {
+	testCases := []struct {
+		name string
+		url  string
+	}{
+		{name: "page exceeds maximum", url: "/v1/orders?page=1001"},
+		{name: "page size exceeds maximum", url: "/v1/orders?pageSize=51"},
+		{name: "page is not an integer", url: "/v1/orders?page=first"},
+		{name: "page size is zero", url: "/v1/orders?pageSize=0"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			router, _ := testRouter()
+			request := httptest.NewRequest(http.MethodGet, testCase.url, nil)
+			response := httptest.NewRecorder()
+			router.ServeHTTP(response, request)
+			if response.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want %d; body = %s", response.Code, http.StatusBadRequest, response.Body.String())
+			}
+		})
+	}
+}
+
+func testRouter() (*gin.Engine, *infra.MemoryOrderRepository) {
 	gin.SetMode(gin.TestMode)
 	repository := infra.NewMemoryOrderRepository()
 	createService := biz.NewCreateOrderService(repository)
 	getService := biz.NewGetOrderService(repository)
-	return NewRouter(NewCreateOrderController(createService), NewGetOrderController(getService))
+	listService := biz.NewListOrdersService(repository)
+	return NewRouter(
+		NewCreateOrderController(createService),
+		NewGetOrderController(getService),
+		NewListOrdersController(listService),
+	), repository
 }

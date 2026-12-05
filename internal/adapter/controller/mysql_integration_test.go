@@ -38,28 +38,55 @@ func TestOrderHTTPMySQLIntegration(t *testing.T) {
 	router := NewRouter(
 		NewCreateOrderController(biz.NewCreateOrderService(repository)),
 		NewGetOrderController(biz.NewGetOrderService(repository)),
+		NewListOrdersController(biz.NewListOrdersService(repository)),
 	)
 
-	createRequest := httptest.NewRequest(http.MethodPost, "/v1/orders", bytes.NewBufferString(`{"userId":"mysql-user"}`))
-	createRequest.Header.Set("Content-Type", "application/json")
-	createResponse := httptest.NewRecorder()
-	router.ServeHTTP(createResponse, createRequest)
-	if createResponse.Code != http.StatusCreated {
-		t.Fatalf("create status = %d, body = %s", createResponse.Code, createResponse.Body.String())
-	}
+	createdIDs := make([]string, 0, 12)
+	for index := 0; index < 12; index++ {
+		createRequest := httptest.NewRequest(http.MethodPost, "/v1/orders", bytes.NewBufferString(`{"userId":"mysql-user"}`))
+		createRequest.Header.Set("Content-Type", "application/json")
+		createResponse := httptest.NewRecorder()
+		router.ServeHTTP(createResponse, createRequest)
+		if createResponse.Code != http.StatusCreated {
+			t.Fatalf("create status = %d, body = %s", createResponse.Code, createResponse.Body.String())
+		}
 
-	var created struct {
-		ID string `json:"id"`
+		var created struct {
+			ID string `json:"id"`
+		}
+		if err := json.Unmarshal(createResponse.Body.Bytes(), &created); err != nil {
+			t.Fatalf("decode create response: %v", err)
+		}
+		createdIDs = append(createdIDs, created.ID)
 	}
-	if err := json.Unmarshal(createResponse.Body.Bytes(), &created); err != nil {
-		t.Fatalf("decode create response: %v", err)
-	}
-	t.Cleanup(func() { db.Exec("DELETE FROM orders WHERE id = ?", created.ID) })
+	t.Cleanup(func() { db.Exec("DELETE FROM orders WHERE id IN ?", createdIDs) })
 
-	getRequest := httptest.NewRequest(http.MethodGet, "/v1/orders/"+created.ID, nil)
+	getRequest := httptest.NewRequest(http.MethodGet, "/v1/orders/"+createdIDs[0], nil)
 	getResponse := httptest.NewRecorder()
 	router.ServeHTTP(getResponse, getRequest)
 	if getResponse.Code != http.StatusOK {
 		t.Fatalf("get status = %d, body = %s", getResponse.Code, getResponse.Body.String())
+	}
+
+	listRequest := httptest.NewRequest(http.MethodGet, "/v1/orders?page=2&pageSize=5", nil)
+	listResponse := httptest.NewRecorder()
+	router.ServeHTTP(listResponse, listRequest)
+	if listResponse.Code != http.StatusOK {
+		t.Fatalf("list status = %d, body = %s", listResponse.Code, listResponse.Body.String())
+	}
+	var page struct {
+		Items []struct {
+			ID string `json:"id"`
+		} `json:"items"`
+		Total      int64 `json:"total"`
+		Page       int   `json:"page"`
+		PageSize   int   `json:"pageSize"`
+		TotalPages int   `json:"totalPages"`
+	}
+	if err := json.Unmarshal(listResponse.Body.Bytes(), &page); err != nil {
+		t.Fatalf("decode list response: %v", err)
+	}
+	if len(page.Items) != 5 || page.Total < 12 || page.Page != 2 || page.PageSize != 5 || page.TotalPages < 3 {
+		t.Fatalf("unexpected page: %#v", page)
 	}
 }

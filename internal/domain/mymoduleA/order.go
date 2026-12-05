@@ -13,6 +13,18 @@ type Order struct {
 	Status Status
 }
 
+// PageQuery describes a bounded, one-based page request.
+type PageQuery struct {
+	Page     int
+	PageSize int
+}
+
+// OrderPage is the domain result of an order list query.
+type OrderPage struct {
+	Items []Order
+	Total int64
+}
+
 // NewOrder applies the module's creation invariant.
 func NewOrder(id, userID string) (Order, error) {
 	if id == "" || userID == "" {
@@ -25,4 +37,5 @@ func NewOrder(id, userID string) (Order, error) {
 type Repository interface {
 	Save(context.Context, Order) error
 	FindByID(context.Context, string) (Order, error)
+	List(context.Context, PageQuery) (OrderPage, error)
 }
