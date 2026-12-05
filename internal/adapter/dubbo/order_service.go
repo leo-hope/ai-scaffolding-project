@@ -4,12 +4,12 @@ package dubbo
 import (
 	"context"
 
-	biz "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
+	orderapp "github.com/your-org/ai-scaffolding-project/internal/application/order"
 )
 
-type OrderService struct{ service biz.CreateOrderService }
+type OrderService struct{ service orderapp.CreateService }
 
 func (s OrderService) Create(ctx context.Context, userID string) (string, error) {
-	order, err := s.service.Execute(ctx, biz.CreateOrderRequest{UserID: userID})
+	order, err := s.service.Execute(ctx, orderapp.CreateRequest{UserID: userID})
 	return order.ID, err
 }

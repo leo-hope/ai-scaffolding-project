@@ -12,7 +12,8 @@ import (
 
 	"github.com/your-org/ai-scaffolding-project/config"
 	"github.com/your-org/ai-scaffolding-project/internal/adapter/controller"
-	biz "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
+	orderapp "github.com/your-org/ai-scaffolding-project/internal/application/order"
+	productapp "github.com/your-org/ai-scaffolding-project/internal/application/product"
 	"github.com/your-org/ai-scaffolding-project/internal/common/commoninit"
 	"github.com/your-org/ai-scaffolding-project/internal/infra/dal"
 	"github.com/your-org/ai-scaffolding-project/internal/infra/dal/repo"
@@ -53,11 +54,11 @@ func main() {
 
 	orderRepository := repo.NewGormOrderRepository(db)
 	productRepository := repo.NewGormProductRepository(db)
-	createOrder := biz.NewCreateOrderService(orderRepository, productRepository)
-	getOrder := biz.NewGetOrderService(orderRepository)
-	listOrders := biz.NewListOrdersService(orderRepository)
-	updateOrder := biz.NewUpdateOrderService(orderRepository, productRepository)
-	products := biz.NewProductService(productRepository)
+	createOrder := orderapp.NewCreateService(orderRepository, productRepository)
+	getOrder := orderapp.NewGetService(orderRepository)
+	listOrders := orderapp.NewListService(orderRepository)
+	updateOrder := orderapp.NewUpdateService(orderRepository, productRepository)
+	products := productapp.NewService(productRepository)
 	router := controller.NewRouter(
 		controller.NewCreateOrderController(createOrder),
 		controller.NewGetOrderController(getOrder),

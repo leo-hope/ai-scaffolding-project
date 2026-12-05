@@ -11,7 +11,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	biz "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
+	orderapp "github.com/your-org/ai-scaffolding-project/internal/application/order"
+	productapp "github.com/your-org/ai-scaffolding-project/internal/application/product"
 	orderdomain "github.com/your-org/ai-scaffolding-project/internal/domain/order"
 	productdomain "github.com/your-org/ai-scaffolding-project/internal/domain/product"
 	infra "github.com/your-org/ai-scaffolding-project/internal/infra/mymoduleA"
@@ -213,11 +214,11 @@ func testRouter() (*gin.Engine, *infra.MemoryOrderRepository) {
 	if err := productRepository.Save(context.Background(), productdomain.Product{ID: "product-disabled", Name: "Disabled product", Price: 100, Status: productdomain.StatusDisabled}); err != nil {
 		panic(err)
 	}
-	createService := biz.NewCreateOrderService(repository, productRepository)
-	getService := biz.NewGetOrderService(repository)
-	listService := biz.NewListOrdersService(repository)
-	updateService := biz.NewUpdateOrderService(repository, productRepository)
-	productService := biz.NewProductService(productRepository)
+	createService := orderapp.NewCreateService(repository, productRepository)
+	getService := orderapp.NewGetService(repository)
+	listService := orderapp.NewListService(repository)
+	updateService := orderapp.NewUpdateService(repository, productRepository)
+	productService := productapp.NewService(productRepository)
 	return NewRouter(
 		NewCreateOrderController(createService),
 		NewGetOrderController(getService),

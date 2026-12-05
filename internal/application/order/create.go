@@ -1,5 +1,5 @@
-// Package mymodulea contains application services for module A.
-package mymodulea
+// Package order contains application services for orders.
+package order
 
 import (
 	"context"
@@ -9,21 +9,21 @@ import (
 	productdomain "github.com/your-org/ai-scaffolding-project/internal/domain/product"
 )
 
-type CreateOrderRequest struct {
+type CreateRequest struct {
 	UserID    string
 	ProductID string
 }
 
-type CreateOrderService struct {
+type CreateService struct {
 	repository        orderdomain.Repository
 	productRepository productdomain.Repository
 }
 
-func NewCreateOrderService(repository orderdomain.Repository, productRepository productdomain.Repository) CreateOrderService {
-	return CreateOrderService{repository: repository, productRepository: productRepository}
+func NewCreateService(repository orderdomain.Repository, productRepository productdomain.Repository) CreateService {
+	return CreateService{repository: repository, productRepository: productRepository}
 }
 
-func (s CreateOrderService) Execute(ctx context.Context, request CreateOrderRequest) (orderdomain.Order, error) {
+func (s CreateService) Execute(ctx context.Context, request CreateRequest) (orderdomain.Order, error) {
 	if err := requireEnabledProduct(ctx, s.productRepository, request.ProductID); err != nil {
 		return orderdomain.Order{}, err
 	}
@@ -35,4 +35,15 @@ func (s CreateOrderService) Execute(ctx context.Context, request CreateOrderRequ
 		return orderdomain.Order{}, err
 	}
 	return s.repository.FindByID(ctx, created.ID)
+}
+
+func requireEnabledProduct(ctx context.Context, repository productdomain.Repository, productID string) error {
+	found, err := repository.FindByID(ctx, productID)
+	if err != nil {
+		return err
+	}
+	if !found.IsEnabled() {
+		return productdomain.ErrProductDisabled
+	}
+	return nil
 }

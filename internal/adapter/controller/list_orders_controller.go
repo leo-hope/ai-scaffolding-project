@@ -4,16 +4,16 @@ import (
 	"context"
 
 	"github.com/your-org/ai-scaffolding-project/internal/adapter/assembler"
-	biz "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
+	orderapp "github.com/your-org/ai-scaffolding-project/internal/application/order"
 )
 
-type ListOrdersController struct{ service biz.ListOrdersService }
+type ListOrdersController struct{ service orderapp.ListService }
 
-func NewListOrdersController(service biz.ListOrdersService) ListOrdersController {
+func NewListOrdersController(service orderapp.ListService) ListOrdersController {
 	return ListOrdersController{service: service}
 }
 
-func (c ListOrdersController) Handle(ctx context.Context, request biz.ListOrdersRequest) (assembler.OrderPageResponse, error) {
+func (c ListOrdersController) Handle(ctx context.Context, request orderapp.ListRequest) (assembler.OrderPageResponse, error) {
 	result, err := c.service.Execute(ctx, request)
 	if err != nil {
 		return assembler.OrderPageResponse{}, err

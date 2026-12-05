@@ -1,4 +1,4 @@
-package mymodulea
+package order
 
 import (
 	"context"
@@ -7,23 +7,23 @@ import (
 	productdomain "github.com/your-org/ai-scaffolding-project/internal/domain/product"
 )
 
-type UpdateOrderRequest struct {
+type UpdateRequest struct {
 	ID        string
 	UserID    string
 	ProductID string
 }
 
-// UpdateOrderService updates the fields that the order domain allows clients to modify.
-type UpdateOrderService struct {
+// UpdateService updates the fields that the order domain allows clients to modify.
+type UpdateService struct {
 	repository        orderdomain.Repository
 	productRepository productdomain.Repository
 }
 
-func NewUpdateOrderService(repository orderdomain.Repository, productRepository productdomain.Repository) UpdateOrderService {
-	return UpdateOrderService{repository: repository, productRepository: productRepository}
+func NewUpdateService(repository orderdomain.Repository, productRepository productdomain.Repository) UpdateService {
+	return UpdateService{repository: repository, productRepository: productRepository}
 }
 
-func (s UpdateOrderService) Execute(ctx context.Context, request UpdateOrderRequest) (orderdomain.Order, error) {
+func (s UpdateService) Execute(ctx context.Context, request UpdateRequest) (orderdomain.Order, error) {
 	existing, err := s.repository.FindByID(ctx, request.ID)
 	if err != nil {
 		return orderdomain.Order{}, err

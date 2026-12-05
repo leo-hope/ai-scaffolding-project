@@ -7,13 +7,14 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/your-org/ai-scaffolding-project/internal/adapter/assembler"
-	biz "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
+	"github.com/your-org/ai-scaffolding-project/internal/application/pagination"
+	productapp "github.com/your-org/ai-scaffolding-project/internal/application/product"
 	productdomain "github.com/your-org/ai-scaffolding-project/internal/domain/product"
 )
 
-type ProductController struct{ service biz.ProductService }
+type ProductController struct{ service productapp.Service }
 
-func NewProductController(service biz.ProductService) ProductController {
+func NewProductController(service productapp.Service) ProductController {
 	return ProductController{service: service}
 }
 
@@ -33,7 +34,7 @@ func (c ProductController) handleCreate(ctx *gin.Context) {
 	if status == "" {
 		status = productdomain.StatusEnabled
 	}
-	product, err := c.service.Create(ctx.Request.Context(), biz.CreateProductRequest{Name: body.Name, Price: body.Price, Status: status})
+	product, err := c.service.Create(ctx.Request.Context(), productapp.CreateRequest{Name: body.Name, Price: body.Price, Status: status})
 	if err != nil {
 		writeProductError(ctx, err)
 		return
@@ -56,7 +57,7 @@ func (c ProductController) handleUpdate(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid product request"})
 		return
 	}
-	product, err := c.service.Update(ctx.Request.Context(), biz.UpdateProductRequest{
+	product, err := c.service.Update(ctx.Request.Context(), productapp.UpdateRequest{
 		ID:     ctx.Param("id"),
 		Name:   body.Name,
 		Price:  body.Price,
@@ -78,17 +79,17 @@ func (c ProductController) handleDelete(ctx *gin.Context) {
 }
 
 func (c ProductController) handleList(ctx *gin.Context) {
-	page, err := parsePageQuery(ctx, "page", biz.DefaultOrderPage)
+	page, err := parsePageQuery(ctx, "page", pagination.DefaultPage)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	pageSize, err := parsePageQuery(ctx, "pageSize", biz.DefaultOrderPageSize)
+	pageSize, err := parsePageQuery(ctx, "pageSize", pagination.DefaultPageSize)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	result, err := c.service.List(ctx.Request.Context(), biz.ListProductsRequest{Page: page, PageSize: pageSize})
+	result, err := c.service.List(ctx.Request.Context(), productapp.ListRequest{Page: page, PageSize: pageSize})
 	if err != nil {
 		writeProductError(ctx, err)
 		return
@@ -105,7 +106,7 @@ func writeProductError(ctx *gin.Context, err error) {
 		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
 		return
 	}
-	if errors.Is(err, biz.ErrOrderPageOutOfRange) || errors.Is(err, biz.ErrOrderPageSizeOutOfRange) {
+	if errors.Is(err, pagination.ErrPageOutOfRange) || errors.Is(err, pagination.ErrPageSizeOutOfRange) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}

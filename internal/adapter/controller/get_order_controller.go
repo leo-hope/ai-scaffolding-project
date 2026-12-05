@@ -4,12 +4,12 @@ import (
 	"context"
 
 	"github.com/your-org/ai-scaffolding-project/internal/adapter/assembler"
-	biz "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
+	orderapp "github.com/your-org/ai-scaffolding-project/internal/application/order"
 )
 
-type GetOrderController struct{ service biz.GetOrderService }
+type GetOrderController struct{ service orderapp.GetService }
 
-func NewGetOrderController(service biz.GetOrderService) GetOrderController {
+func NewGetOrderController(service orderapp.GetService) GetOrderController {
 	return GetOrderController{service: service}
 }
 

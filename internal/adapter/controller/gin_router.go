@@ -8,7 +8,8 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	biz "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
+	orderapp "github.com/your-org/ai-scaffolding-project/internal/application/order"
+	"github.com/your-org/ai-scaffolding-project/internal/application/pagination"
 	orderdomain "github.com/your-org/ai-scaffolding-project/internal/domain/order"
 	productdomain "github.com/your-org/ai-scaffolding-project/internal/domain/product"
 )
@@ -81,18 +82,18 @@ func (c UpdateOrderController) handleUpdate(ctx *gin.Context) {
 }
 
 func (c ListOrdersController) handleList(ctx *gin.Context) {
-	page, err := parsePageQuery(ctx, "page", biz.DefaultOrderPage)
+	page, err := parsePageQuery(ctx, "page", pagination.DefaultPage)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	pageSize, err := parsePageQuery(ctx, "pageSize", biz.DefaultOrderPageSize)
+	pageSize, err := parsePageQuery(ctx, "pageSize", pagination.DefaultPageSize)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	response, err := c.Handle(ctx.Request.Context(), biz.ListOrdersRequest{Page: page, PageSize: pageSize})
+	response, err := c.Handle(ctx.Request.Context(), orderapp.ListRequest{Page: page, PageSize: pageSize})
 	if err != nil {
 		writeOrderError(ctx, err)
 		return
@@ -125,7 +126,7 @@ func writeOrderError(ctx *gin.Context, err error) {
 		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
 		return
 	}
-	if errors.Is(err, biz.ErrOrderPageOutOfRange) || errors.Is(err, biz.ErrOrderPageSizeOutOfRange) {
+	if errors.Is(err, pagination.ErrPageOutOfRange) || errors.Is(err, pagination.ErrPageSizeOutOfRange) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}

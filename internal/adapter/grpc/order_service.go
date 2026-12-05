@@ -4,11 +4,11 @@ package grpc
 import (
 	"context"
 
-	biz "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
+	orderapp "github.com/your-org/ai-scaffolding-project/internal/application/order"
 )
 
 // CreateOrder demonstrates the method body that a generated gRPC server delegates to.
-func CreateOrder(ctx context.Context, service biz.CreateOrderService, userID string) (string, error) {
-	order, err := service.Execute(ctx, biz.CreateOrderRequest{UserID: userID})
+func CreateOrder(ctx context.Context, service orderapp.CreateService, userID string) (string, error) {
+	order, err := service.Execute(ctx, orderapp.CreateRequest{UserID: userID})
 	return order.ID, err
 }

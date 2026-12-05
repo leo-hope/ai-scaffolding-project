@@ -4,17 +4,17 @@ import (
 	"context"
 
 	"github.com/your-org/ai-scaffolding-project/internal/adapter/assembler"
-	biz "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
+	orderapp "github.com/your-org/ai-scaffolding-project/internal/application/order"
 )
 
-type UpdateOrderController struct{ service biz.UpdateOrderService }
+type UpdateOrderController struct{ service orderapp.UpdateService }
 
-func NewUpdateOrderController(service biz.UpdateOrderService) UpdateOrderController {
+func NewUpdateOrderController(service orderapp.UpdateService) UpdateOrderController {
 	return UpdateOrderController{service: service}
 }
 
 func (c UpdateOrderController) Handle(ctx context.Context, id, userID, productID string) (assembler.OrderResponse, error) {
-	order, err := c.service.Execute(ctx, biz.UpdateOrderRequest{ID: id, UserID: userID, ProductID: productID})
+	order, err := c.service.Execute(ctx, orderapp.UpdateRequest{ID: id, UserID: userID, ProductID: productID})
 	if err != nil {
 		return assembler.OrderResponse{}, err
 	}

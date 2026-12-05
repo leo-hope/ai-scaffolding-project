@@ -5,19 +5,19 @@ import (
 	"context"
 
 	"github.com/your-org/ai-scaffolding-project/internal/adapter/assembler"
-	application "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
+	orderapp "github.com/your-org/ai-scaffolding-project/internal/application/order"
 )
 
 type CreateOrderController struct {
-	service application.CreateOrderService
+	service orderapp.CreateService
 }
 
-func NewCreateOrderController(service application.CreateOrderService) CreateOrderController {
+func NewCreateOrderController(service orderapp.CreateService) CreateOrderController {
 	return CreateOrderController{service: service}
 }
 
 func (c CreateOrderController) Handle(ctx context.Context, userID, productID string) (assembler.OrderResponse, error) {
-	order, err := c.service.Execute(ctx, application.CreateOrderRequest{UserID: userID, ProductID: productID})
+	order, err := c.service.Execute(ctx, orderapp.CreateRequest{UserID: userID, ProductID: productID})
 	if err != nil {
 		return assembler.OrderResponse{}, err
 	}
