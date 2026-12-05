@@ -13,6 +13,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/your-org/ai-scaffolding-project/config"
+	ordercontroller "github.com/your-org/ai-scaffolding-project/internal/adapter/controller/order"
+	productcontroller "github.com/your-org/ai-scaffolding-project/internal/adapter/controller/product"
 	orderapp "github.com/your-org/ai-scaffolding-project/internal/application/order"
 	productapp "github.com/your-org/ai-scaffolding-project/internal/application/product"
 	"github.com/your-org/ai-scaffolding-project/internal/infra/dal"
@@ -42,11 +44,13 @@ func TestOrderHTTPMySQLIntegration(t *testing.T) {
 	productRepository := repo.NewGormProductRepository(db)
 	productService := productapp.NewService(productRepository)
 	router := NewRouter(
-		NewCreateOrderController(orderapp.NewCreateService(repository, productRepository)),
-		NewGetOrderController(orderapp.NewGetService(repository)),
-		NewListOrdersController(orderapp.NewListService(repository)),
-		NewUpdateOrderController(orderapp.NewUpdateService(repository, productRepository)),
-		NewProductController(productService),
+		ordercontroller.New(
+			orderapp.NewCreateService(repository, productRepository),
+			orderapp.NewGetService(repository),
+			orderapp.NewListService(repository),
+			orderapp.NewUpdateService(repository, productRepository),
+		),
+		productcontroller.New(productService),
 	)
 
 	productRequest := httptest.NewRequest(http.MethodPost, "/v1/products", bytes.NewBufferString(`{"name":"MySQL product","price":100}`))

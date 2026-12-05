@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	ordercontroller "github.com/your-org/ai-scaffolding-project/internal/adapter/controller/order"
+	productcontroller "github.com/your-org/ai-scaffolding-project/internal/adapter/controller/product"
 	orderapp "github.com/your-org/ai-scaffolding-project/internal/application/order"
 	productapp "github.com/your-org/ai-scaffolding-project/internal/application/product"
 	orderdomain "github.com/your-org/ai-scaffolding-project/internal/domain/order"
@@ -219,11 +221,5 @@ func testRouter() (*gin.Engine, *infra.MemoryOrderRepository) {
 	listService := orderapp.NewListService(repository)
 	updateService := orderapp.NewUpdateService(repository, productRepository)
 	productService := productapp.NewService(productRepository)
-	return NewRouter(
-		NewCreateOrderController(createService),
-		NewGetOrderController(getService),
-		NewListOrdersController(listService),
-		NewUpdateOrderController(updateService),
-		NewProductController(productService),
-	), repository
+	return NewRouter(ordercontroller.New(createService, getService, listService, updateService), productcontroller.New(productService)), repository
 }

@@ -1,4 +1,5 @@
-package controller
+// Package product contains HTTP handlers for product endpoints.
+package product
 
 import (
 	"errors"
@@ -7,25 +8,34 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/your-org/ai-scaffolding-project/internal/adapter/assembler"
+	"github.com/your-org/ai-scaffolding-project/internal/adapter/controller/httputil"
 	"github.com/your-org/ai-scaffolding-project/internal/application/pagination"
 	productapp "github.com/your-org/ai-scaffolding-project/internal/application/product"
 	productdomain "github.com/your-org/ai-scaffolding-project/internal/domain/product"
 )
 
-type ProductController struct{ service productapp.Service }
+type Controller struct{ service productapp.Service }
 
-func NewProductController(service productapp.Service) ProductController {
-	return ProductController{service: service}
+func New(service productapp.Service) Controller {
+	return Controller{service: service}
 }
 
-type productBody struct {
+func (c Controller) RegisterRoutes(routes *gin.RouterGroup) {
+	routes.POST("/products", c.handleCreate)
+	routes.GET("/products", c.handleList)
+	routes.GET("/products/:id", c.handleGet)
+	routes.PUT("/products/:id", c.handleUpdate)
+	routes.DELETE("/products/:id", c.handleDelete)
+}
+
+type body struct {
 	Name   string `json:"name"`
 	Price  int64  `json:"price"`
 	Status string `json:"status"`
 }
 
-func (c ProductController) handleCreate(ctx *gin.Context) {
-	var body productBody
+func (c Controller) handleCreate(ctx *gin.Context) {
+	var body body
 	if err := ctx.ShouldBindJSON(&body); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid product request"})
 		return
@@ -36,23 +46,23 @@ func (c ProductController) handleCreate(ctx *gin.Context) {
 	}
 	product, err := c.service.Create(ctx.Request.Context(), productapp.CreateRequest{Name: body.Name, Price: body.Price, Status: status})
 	if err != nil {
-		writeProductError(ctx, err)
+		writeError(ctx, err)
 		return
 	}
 	ctx.JSON(http.StatusCreated, assembler.ToProductResponse(product))
 }
 
-func (c ProductController) handleGet(ctx *gin.Context) {
+func (c Controller) handleGet(ctx *gin.Context) {
 	product, err := c.service.Get(ctx.Request.Context(), ctx.Param("id"))
 	if err != nil {
-		writeProductError(ctx, err)
+		writeError(ctx, err)
 		return
 	}
 	ctx.JSON(http.StatusOK, assembler.ToProductResponse(product))
 }
 
-func (c ProductController) handleUpdate(ctx *gin.Context) {
-	var body productBody
+func (c Controller) handleUpdate(ctx *gin.Context) {
+	var body body
 	if err := ctx.ShouldBindJSON(&body); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid product request"})
 		return
@@ -64,40 +74,40 @@ func (c ProductController) handleUpdate(ctx *gin.Context) {
 		Status: productdomain.Status(strings.TrimSpace(body.Status)),
 	})
 	if err != nil {
-		writeProductError(ctx, err)
+		writeError(ctx, err)
 		return
 	}
 	ctx.JSON(http.StatusOK, assembler.ToProductResponse(product))
 }
 
-func (c ProductController) handleDelete(ctx *gin.Context) {
+func (c Controller) handleDelete(ctx *gin.Context) {
 	if err := c.service.Disable(ctx.Request.Context(), ctx.Param("id")); err != nil {
-		writeProductError(ctx, err)
+		writeError(ctx, err)
 		return
 	}
 	ctx.Status(http.StatusNoContent)
 }
 
-func (c ProductController) handleList(ctx *gin.Context) {
-	page, err := parsePageQuery(ctx, "page", pagination.DefaultPage)
+func (c Controller) handleList(ctx *gin.Context) {
+	page, err := httputil.ParsePageQuery(ctx, "page", pagination.DefaultPage)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	pageSize, err := parsePageQuery(ctx, "pageSize", pagination.DefaultPageSize)
+	pageSize, err := httputil.ParsePageQuery(ctx, "pageSize", pagination.DefaultPageSize)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 	result, err := c.service.List(ctx.Request.Context(), productapp.ListRequest{Page: page, PageSize: pageSize})
 	if err != nil {
-		writeProductError(ctx, err)
+		writeError(ctx, err)
 		return
 	}
 	ctx.JSON(http.StatusOK, assembler.ToProductPageResponse(result.Items, result.Total, result.Page, result.PageSize, result.TotalPages))
 }
 
-func writeProductError(ctx *gin.Context, err error) {
+func writeError(ctx *gin.Context, err error) {
 	if errors.Is(err, productdomain.ErrProductNotFound) {
 		ctx.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
 		return

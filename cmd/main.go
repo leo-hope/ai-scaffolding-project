@@ -12,6 +12,8 @@ import (
 
 	"github.com/your-org/ai-scaffolding-project/config"
 	"github.com/your-org/ai-scaffolding-project/internal/adapter/controller"
+	ordercontroller "github.com/your-org/ai-scaffolding-project/internal/adapter/controller/order"
+	productcontroller "github.com/your-org/ai-scaffolding-project/internal/adapter/controller/product"
 	orderapp "github.com/your-org/ai-scaffolding-project/internal/application/order"
 	productapp "github.com/your-org/ai-scaffolding-project/internal/application/product"
 	"github.com/your-org/ai-scaffolding-project/internal/common/commoninit"
@@ -60,11 +62,8 @@ func main() {
 	updateOrder := orderapp.NewUpdateService(orderRepository, productRepository)
 	products := productapp.NewService(productRepository)
 	router := controller.NewRouter(
-		controller.NewCreateOrderController(createOrder),
-		controller.NewGetOrderController(getOrder),
-		controller.NewListOrdersController(listOrders),
-		controller.NewUpdateOrderController(updateOrder),
-		controller.NewProductController(products),
+		ordercontroller.New(createOrder, getOrder, listOrders, updateOrder),
+		productcontroller.New(products),
 	)
 	server := &http.Server{Addr: applicationConfig.HTTPAddress, Handler: router}
 
