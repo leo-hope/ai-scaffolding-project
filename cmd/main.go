@@ -14,7 +14,8 @@ import (
 	"github.com/your-org/ai-scaffolding-project/internal/adapter/controller"
 	biz "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
 	"github.com/your-org/ai-scaffolding-project/internal/common/commoninit"
-	infra "github.com/your-org/ai-scaffolding-project/internal/infra/mymoduleA"
+	"github.com/your-org/ai-scaffolding-project/internal/infra/dal"
+	"github.com/your-org/ai-scaffolding-project/internal/infra/dal/repo"
 )
 
 func main() {
@@ -32,9 +33,28 @@ func main() {
 	}
 
 	applicationConfig := config.Current()
-	repository := infra.NewMemoryOrderRepository()
+	db, closeMySQL, err := dal.OpenMySQL(ctx, applicationConfig.Database)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer func() {
+		if err := closeMySQL(); err != nil {
+			log.Printf("MySQL close failed: %v", err)
+		}
+	}()
+	if applicationConfig.Database.AutoMigrate {
+		if err := repo.AutoMigrateOrder(db); err != nil {
+			log.Fatal(err)
+		}
+	}
+
+	repository := repo.NewGormOrderRepository(db)
 	createOrder := biz.NewCreateOrderService(repository)
-	router := controller.NewRouter(controller.NewCreateOrderController(createOrder))
+	getOrder := biz.NewGetOrderService(repository)
+	router := controller.NewRouter(
+		controller.NewCreateOrderController(createOrder),
+		controller.NewGetOrderController(getOrder),
+	)
 	server := &http.Server{Addr: applicationConfig.HTTPAddress, Handler: router}
 
 	serveError := make(chan error, 1)

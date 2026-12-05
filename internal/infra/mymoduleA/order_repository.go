@@ -28,5 +28,9 @@ func (r *MemoryOrderRepository) Save(_ context.Context, order domain.Order) erro
 func (r *MemoryOrderRepository) FindByID(_ context.Context, id string) (domain.Order, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
-	return r.orders[id], nil
+	order, found := r.orders[id]
+	if !found {
+		return domain.Order{}, domain.ErrOrderNotFound
+	}
+	return order, nil
 }

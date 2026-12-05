@@ -4,7 +4,7 @@ package grpc
 import (
 	"context"
 
-	biz "github.com/your-org/ai-scaffolding-project/internal/biz/mymoduleA"
+	biz "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
 )
 
 // CreateOrder demonstrates the method body that a generated gRPC server delegates to.

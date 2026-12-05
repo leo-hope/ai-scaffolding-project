@@ -16,6 +16,8 @@ go test ./...
 
 启动后可访问 `GET /healthz`，或调用 `POST /v1/orders`。详见 [HTTP API](docs/http-api.md)。
 
+首次本地运行前，执行 `./scripts/setup-local-mysql.sh` 创建本地 MySQL 数据库与未追踪的 `.env.local`，然后运行 `go run ./cmd`。
+
 ## 分层约定
 
 - `internal/adapter`：HTTP、gRPC、Dubbo、Pulsar、Job 等输入适配器。

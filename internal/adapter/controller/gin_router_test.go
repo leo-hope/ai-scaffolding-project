@@ -2,6 +2,7 @@ package controller
 
 import (
 	"bytes"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -37,11 +38,38 @@ func TestNewRouter_CreateOrder(t *testing.T) {
 	if response.Code != http.StatusCreated {
 		t.Fatalf("status = %d, want %d; body = %s", response.Code, http.StatusCreated, response.Body.String())
 	}
+
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &created); err != nil {
+		t.Fatalf("decode create response: %v", err)
+	}
+
+	getRequest := httptest.NewRequest(http.MethodGet, "/v1/orders/"+created.ID, nil)
+	getResponse := httptest.NewRecorder()
+	router.ServeHTTP(getResponse, getRequest)
+	if getResponse.Code != http.StatusOK {
+		t.Fatalf("get status = %d, want %d; body = %s", getResponse.Code, http.StatusOK, getResponse.Body.String())
+	}
+}
+
+func TestNewRouter_GetOrderNotFound(t *testing.T) {
+	router := testRouter()
+	request := httptest.NewRequest(http.MethodGet, "/v1/orders/missing", nil)
+	response := httptest.NewRecorder()
+
+	router.ServeHTTP(response, request)
+
+	if response.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want %d; body = %s", response.Code, http.StatusNotFound, response.Body.String())
+	}
 }
 
 func testRouter() *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	repository := infra.NewMemoryOrderRepository()
-	service := biz.NewCreateOrderService(repository)
-	return NewRouter(NewCreateOrderController(service))
+	createService := biz.NewCreateOrderService(repository)
+	getService := biz.NewGetOrderService(repository)
+	return NewRouter(NewCreateOrderController(createService), NewGetOrderController(getService))
 }

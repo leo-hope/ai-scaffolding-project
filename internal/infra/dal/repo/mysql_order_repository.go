@@ -21,6 +21,12 @@ func NewGormOrderRepository(db *gorm.DB) *GormOrderRepository {
 	return &GormOrderRepository{db: db}
 }
 
+// AutoMigrateOrder creates or updates the orders table used by this repository.
+// Call it only in environments where automatic schema changes are permitted.
+func AutoMigrateOrder(db *gorm.DB) error {
+	return db.AutoMigrate(&orderRecord{})
+}
+
 // Save creates a new order or updates every persisted field when the ID already exists.
 func (r *GormOrderRepository) Save(ctx context.Context, order domain.Order) error {
 	return r.db.WithContext(ctx).Save(orderRecordFromDomain(order)).Error
