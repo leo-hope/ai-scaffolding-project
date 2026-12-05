@@ -7,7 +7,7 @@
 1. 将 `go.mod` 中的模块名替换为实际仓库地址。
 2. 调整 `config/config.go` 的静态配置加载方式，并接入 Nacos 动态配置。
 3. 在 `api/proto` 中定义对外 gRPC 接口，生成代码后由 `internal/adapter/grpc` 实现。
-4. 按业务域在 `internal/biz`、`internal/domain`、`internal/infra` 中增加模块。
+4. 按业务域在 `internal/application`、`internal/domain`、`internal/infra` 中增加模块。
 
 ```bash
 go run ./cmd
