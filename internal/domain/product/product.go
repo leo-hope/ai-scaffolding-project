@@ -19,6 +19,7 @@ type Product struct {
 	Name      string
 	Price     int64
 	Status    Status
+	CreatedAt time.Time
 	UpdatedAt time.Time
 }
 

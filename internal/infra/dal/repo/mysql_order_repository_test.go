@@ -8,7 +8,14 @@ import (
 )
 
 func TestOrderRecordDomainMapping(t *testing.T) {
-	order := orderdomain.Order{ID: "order-1", UserID: "user-1", ProductID: "product-1", Status: orderdomain.StatusCreated, UpdatedAt: time.Date(2026, 12, 5, 1, 2, 3, 0, time.UTC)}
+	order := orderdomain.Order{
+		ID:        "order-1",
+		UserID:    "user-1",
+		ProductID: "product-1",
+		Status:    orderdomain.StatusCreated,
+		CreatedAt: time.Date(2026, 12, 5, 1, 2, 3, 0, time.UTC),
+		UpdatedAt: time.Date(2026, 12, 5, 4, 5, 6, 0, time.UTC),
+	}
 
 	got := orderRecordFromDomain(order).toDomain()
 

@@ -28,10 +28,14 @@ func NewMemoryOrderRepository() *MemoryOrderRepository {
 func (r *MemoryOrderRepository) Save(_ context.Context, order orderdomain.Order) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	order.UpdatedAt = time.Now().UTC()
+	now := time.Now().UTC()
+	order.UpdatedAt = now
 	stored, found := r.orders[order.ID]
 	if !found {
-		stored.createdAt = time.Now().UTC()
+		stored.createdAt = now
+		order.CreatedAt = now
+	} else {
+		order.CreatedAt = stored.order.CreatedAt
 	}
 	stored.order = order
 	r.orders[order.ID] = stored

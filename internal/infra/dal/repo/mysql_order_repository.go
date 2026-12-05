@@ -81,9 +81,9 @@ type orderRecord struct {
 func (orderRecord) TableName() string { return "orders" }
 
 func orderRecordFromDomain(order orderdomain.Order) *orderRecord {
-	return &orderRecord{ID: order.ID, UserID: order.UserID, ProductID: order.ProductID, Status: string(order.Status), UpdatedAt: order.UpdatedAt}
+	return &orderRecord{ID: order.ID, UserID: order.UserID, ProductID: order.ProductID, Status: string(order.Status), CreatedAt: order.CreatedAt, UpdatedAt: order.UpdatedAt}
 }
 
 func (r orderRecord) toDomain() orderdomain.Order {
-	return orderdomain.Order{ID: r.ID, UserID: r.UserID, ProductID: r.ProductID, Status: orderdomain.Status(r.Status), UpdatedAt: r.UpdatedAt}
+	return orderdomain.Order{ID: r.ID, UserID: r.UserID, ProductID: r.ProductID, Status: orderdomain.Status(r.Status), CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
 }

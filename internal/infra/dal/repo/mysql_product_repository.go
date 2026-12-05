@@ -73,9 +73,9 @@ type productRecord struct {
 func (productRecord) TableName() string { return "products" }
 
 func productRecordFromDomain(product productdomain.Product) *productRecord {
-	return &productRecord{ID: product.ID, Name: product.Name, Price: product.Price, Status: string(product.Status), UpdatedAt: product.UpdatedAt}
+	return &productRecord{ID: product.ID, Name: product.Name, Price: product.Price, Status: string(product.Status), CreatedAt: product.CreatedAt, UpdatedAt: product.UpdatedAt}
 }
 
 func (r productRecord) toDomain() productdomain.Product {
-	return productdomain.Product{ID: r.ID, Name: r.Name, Price: r.Price, Status: productdomain.Status(r.Status), UpdatedAt: r.UpdatedAt}
+	return productdomain.Product{ID: r.ID, Name: r.Name, Price: r.Price, Status: productdomain.Status(r.Status), CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
 }

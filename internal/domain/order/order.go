@@ -15,6 +15,7 @@ type Order struct {
 	UserID    string
 	ProductID string
 	Status    Status
+	CreatedAt time.Time
 	UpdatedAt time.Time
 }
 
