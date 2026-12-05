@@ -11,14 +11,8 @@ import (
 	"time"
 
 	"github.com/your-org/ai-scaffolding-project/config"
-	"github.com/your-org/ai-scaffolding-project/internal/adapter/controller"
-	ordercontroller "github.com/your-org/ai-scaffolding-project/internal/adapter/controller/order"
-	productcontroller "github.com/your-org/ai-scaffolding-project/internal/adapter/controller/product"
-	orderapp "github.com/your-org/ai-scaffolding-project/internal/application/order"
-	productapp "github.com/your-org/ai-scaffolding-project/internal/application/product"
+	"github.com/your-org/ai-scaffolding-project/internal/bootstrap"
 	"github.com/your-org/ai-scaffolding-project/internal/common/commoninit"
-	"github.com/your-org/ai-scaffolding-project/internal/infra/dal"
-	"github.com/your-org/ai-scaffolding-project/internal/infra/dal/repo"
 )
 
 func main() {
@@ -36,36 +30,16 @@ func main() {
 	}
 
 	applicationConfig := config.Current()
-	db, closeMySQL, err := dal.OpenMySQL(ctx, applicationConfig.Database)
+	application, err := bootstrap.New(ctx, applicationConfig.Database)
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer func() {
-		if err := closeMySQL(); err != nil {
+		if err := application.Close(); err != nil {
 			log.Printf("MySQL close failed: %v", err)
 		}
 	}()
-	if applicationConfig.Database.AutoMigrate {
-		if err := repo.AutoMigrateOrder(db); err != nil {
-			log.Fatal(err)
-		}
-		if err := repo.AutoMigrateProduct(db); err != nil {
-			log.Fatal(err)
-		}
-	}
-
-	orderRepository := repo.NewGormOrderRepository(db)
-	productRepository := repo.NewGormProductRepository(db)
-	createOrder := orderapp.NewCreateService(orderRepository, productRepository)
-	getOrder := orderapp.NewGetService(orderRepository)
-	listOrders := orderapp.NewListService(orderRepository)
-	updateOrder := orderapp.NewUpdateService(orderRepository, productRepository)
-	products := productapp.NewService(productRepository)
-	router := controller.NewRouter(
-		ordercontroller.New(createOrder, getOrder, listOrders, updateOrder),
-		productcontroller.New(products),
-	)
-	server := &http.Server{Addr: applicationConfig.HTTPAddress, Handler: router}
+	server := &http.Server{Addr: applicationConfig.HTTPAddress, Handler: application.Handler}
 
 	serveError := make(chan error, 1)
 	go func() {
