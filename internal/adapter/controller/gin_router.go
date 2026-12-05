@@ -13,7 +13,7 @@ import (
 )
 
 // NewRouter registers every HTTP endpoint exposed by this service.
-func NewRouter(createOrder CreateOrderController, getOrder GetOrderController, listOrders ListOrdersController, updateOrder UpdateOrderController) *gin.Engine {
+func NewRouter(createOrder CreateOrderController, getOrder GetOrderController, listOrders ListOrdersController, updateOrder UpdateOrderController, products ProductController) *gin.Engine {
 	router := gin.New()
 	router.Use(gin.Logger(), gin.Recovery())
 
@@ -23,6 +23,11 @@ func NewRouter(createOrder CreateOrderController, getOrder GetOrderController, l
 	v1.GET("/orders", listOrders.handleList)
 	v1.GET("/orders/:id", getOrder.handleGet)
 	v1.PUT("/orders/:id", updateOrder.handleUpdate)
+	v1.POST("/products", products.handleCreate)
+	v1.GET("/products", products.handleList)
+	v1.GET("/products/:id", products.handleGet)
+	v1.PUT("/products/:id", products.handleUpdate)
+	v1.DELETE("/products/:id", products.handleDelete)
 	return router
 }
 
@@ -31,17 +36,18 @@ func health(ctx *gin.Context) {
 }
 
 type createOrderBody struct {
-	UserID string `json:"userId" binding:"required"`
+	UserID    string `json:"userId" binding:"required"`
+	ProductID string `json:"productId" binding:"required"`
 }
 
 func (c CreateOrderController) handleCreate(ctx *gin.Context) {
 	var body createOrderBody
 	if err := ctx.ShouldBindJSON(&body); err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": "userId is required"})
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "userId and productId are required"})
 		return
 	}
 
-	response, err := c.Handle(ctx.Request.Context(), strings.TrimSpace(body.UserID))
+	response, err := c.Handle(ctx.Request.Context(), strings.TrimSpace(body.UserID), strings.TrimSpace(body.ProductID))
 	if err != nil {
 		writeOrderError(ctx, err)
 		return
@@ -61,11 +67,11 @@ func (c GetOrderController) handleGet(ctx *gin.Context) {
 func (c UpdateOrderController) handleUpdate(ctx *gin.Context) {
 	var body createOrderBody
 	if err := ctx.ShouldBindJSON(&body); err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": "userId is required"})
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "userId and productId are required"})
 		return
 	}
 
-	response, err := c.Handle(ctx.Request.Context(), ctx.Param("id"), strings.TrimSpace(body.UserID))
+	response, err := c.Handle(ctx.Request.Context(), ctx.Param("id"), strings.TrimSpace(body.UserID), strings.TrimSpace(body.ProductID))
 	if err != nil {
 		writeOrderError(ctx, err)
 		return
@@ -111,6 +117,10 @@ func writeOrderError(ctx *gin.Context, err error) {
 		return
 	}
 	if errors.Is(err, domain.ErrInvalidOrder) {
+		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
+		return
+	}
+	if errors.Is(err, domain.ErrProductNotFound) || errors.Is(err, domain.ErrProductDisabled) {
 		ctx.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
 		return
 	}

@@ -13,8 +13,8 @@ func NewUpdateOrderController(service biz.UpdateOrderService) UpdateOrderControl
 	return UpdateOrderController{service: service}
 }
 
-func (c UpdateOrderController) Handle(ctx context.Context, id, userID string) (assembler.OrderResponse, error) {
-	order, err := c.service.Execute(ctx, biz.UpdateOrderRequest{ID: id, UserID: userID})
+func (c UpdateOrderController) Handle(ctx context.Context, id, userID, productID string) (assembler.OrderResponse, error) {
+	order, err := c.service.Execute(ctx, biz.UpdateOrderRequest{ID: id, UserID: userID, ProductID: productID})
 	if err != nil {
 		return assembler.OrderResponse{}, err
 	}

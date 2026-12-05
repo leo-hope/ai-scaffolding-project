@@ -32,7 +32,7 @@ func TestNewRouter_Health(t *testing.T) {
 
 func TestNewRouter_CreateOrder(t *testing.T) {
 	router, _ := testRouter()
-	request := httptest.NewRequest(http.MethodPost, "/v1/orders", bytes.NewBufferString(`{"userId":"user-123"}`))
+	request := httptest.NewRequest(http.MethodPost, "/v1/orders", bytes.NewBufferString(`{"userId":"user-123","productId":"product-enabled"}`))
 	request.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 
@@ -71,7 +71,7 @@ func TestNewRouter_GetOrderNotFound(t *testing.T) {
 
 func TestNewRouter_UpdateOrder(t *testing.T) {
 	router, _ := testRouter()
-	createRequest := httptest.NewRequest(http.MethodPost, "/v1/orders", bytes.NewBufferString(`{"userId":"user-before"}`))
+	createRequest := httptest.NewRequest(http.MethodPost, "/v1/orders", bytes.NewBufferString(`{"userId":"user-before","productId":"product-enabled"}`))
 	createRequest.Header.Set("Content-Type", "application/json")
 	createResponse := httptest.NewRecorder()
 	router.ServeHTTP(createResponse, createRequest)
@@ -86,7 +86,7 @@ func TestNewRouter_UpdateOrder(t *testing.T) {
 		t.Fatalf("decode create response: %v", err)
 	}
 
-	updateRequest := httptest.NewRequest(http.MethodPut, "/v1/orders/"+created.ID, bytes.NewBufferString(`{"userId":"user-after"}`))
+	updateRequest := httptest.NewRequest(http.MethodPut, "/v1/orders/"+created.ID, bytes.NewBufferString(`{"userId":"user-after","productId":"product-enabled"}`))
 	updateRequest.Header.Set("Content-Type", "application/json")
 	updateResponse := httptest.NewRecorder()
 	router.ServeHTTP(updateResponse, updateRequest)
@@ -107,7 +107,7 @@ func TestNewRouter_UpdateOrder(t *testing.T) {
 
 func TestNewRouter_UpdateOrderRejectsMissingOrder(t *testing.T) {
 	router, _ := testRouter()
-	request := httptest.NewRequest(http.MethodPut, "/v1/orders/missing", bytes.NewBufferString(`{"userId":"user"}`))
+	request := httptest.NewRequest(http.MethodPut, "/v1/orders/missing", bytes.NewBufferString(`{"userId":"user","productId":"product-enabled"}`))
 	request.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, request)
@@ -118,7 +118,7 @@ func TestNewRouter_UpdateOrderRejectsMissingOrder(t *testing.T) {
 
 func TestNewRouter_UpdateOrderRejectsBlankUserID(t *testing.T) {
 	router, _ := testRouter()
-	request := httptest.NewRequest(http.MethodPut, "/v1/orders/missing", bytes.NewBufferString(`{"userId":"   "}`))
+	request := httptest.NewRequest(http.MethodPut, "/v1/orders/missing", bytes.NewBufferString(`{"userId":"   ","productId":"product-enabled"}`))
 	request.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, request)
@@ -131,7 +131,7 @@ func TestNewRouter_ListOrders(t *testing.T) {
 	router, repository := testRouter()
 	for index := 0; index < 12; index++ {
 		id := fmt.Sprintf("order-%02d", index)
-		if err := repository.Save(context.Background(), domain.Order{ID: id, UserID: "user", Status: domain.StatusCreated}); err != nil {
+		if err := repository.Save(context.Background(), domain.Order{ID: id, UserID: "user", ProductID: "product-enabled", Status: domain.StatusCreated}); err != nil {
 			t.Fatalf("seed order: %v", err)
 		}
 	}
@@ -196,14 +196,23 @@ func TestNewRouter_ListOrdersRejectsInvalidPagination(t *testing.T) {
 func testRouter() (*gin.Engine, *infra.MemoryOrderRepository) {
 	gin.SetMode(gin.TestMode)
 	repository := infra.NewMemoryOrderRepository()
-	createService := biz.NewCreateOrderService(repository)
+	productRepository := infra.NewMemoryProductRepository()
+	if err := productRepository.Save(context.Background(), domain.Product{ID: "product-enabled", Name: "Product", Price: 100, Status: domain.ProductStatusEnabled}); err != nil {
+		panic(err)
+	}
+	if err := productRepository.Save(context.Background(), domain.Product{ID: "product-disabled", Name: "Disabled product", Price: 100, Status: domain.ProductStatusDisabled}); err != nil {
+		panic(err)
+	}
+	createService := biz.NewCreateOrderService(repository, productRepository)
 	getService := biz.NewGetOrderService(repository)
 	listService := biz.NewListOrdersService(repository)
-	updateService := biz.NewUpdateOrderService(repository)
+	updateService := biz.NewUpdateOrderService(repository, productRepository)
+	productService := biz.NewProductService(productRepository)
 	return NewRouter(
 		NewCreateOrderController(createService),
 		NewGetOrderController(getService),
 		NewListOrdersController(listService),
 		NewUpdateOrderController(updateService),
+		NewProductController(productService),
 	), repository
 }

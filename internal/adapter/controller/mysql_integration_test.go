@@ -32,19 +32,40 @@ func TestOrderHTTPMySQLIntegration(t *testing.T) {
 	if err := repo.AutoMigrateOrder(db); err != nil {
 		t.Fatalf("migrate orders: %v", err)
 	}
+	if err := repo.AutoMigrateProduct(db); err != nil {
+		t.Fatalf("migrate products: %v", err)
+	}
 
 	gin.SetMode(gin.TestMode)
 	repository := repo.NewGormOrderRepository(db)
+	productRepository := repo.NewGormProductRepository(db)
+	productService := biz.NewProductService(productRepository)
 	router := NewRouter(
-		NewCreateOrderController(biz.NewCreateOrderService(repository)),
+		NewCreateOrderController(biz.NewCreateOrderService(repository, productRepository)),
 		NewGetOrderController(biz.NewGetOrderService(repository)),
 		NewListOrdersController(biz.NewListOrdersService(repository)),
-		NewUpdateOrderController(biz.NewUpdateOrderService(repository)),
+		NewUpdateOrderController(biz.NewUpdateOrderService(repository, productRepository)),
+		NewProductController(productService),
 	)
+
+	productRequest := httptest.NewRequest(http.MethodPost, "/v1/products", bytes.NewBufferString(`{"name":"MySQL product","price":100}`))
+	productRequest.Header.Set("Content-Type", "application/json")
+	productResponse := httptest.NewRecorder()
+	router.ServeHTTP(productResponse, productRequest)
+	if productResponse.Code != http.StatusCreated {
+		t.Fatalf("product create status = %d, body = %s", productResponse.Code, productResponse.Body.String())
+	}
+	var product struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(productResponse.Body.Bytes(), &product); err != nil {
+		t.Fatalf("decode product response: %v", err)
+	}
+	t.Cleanup(func() { db.Exec("DELETE FROM products WHERE id = ?", product.ID) })
 
 	createdIDs := make([]string, 0, 12)
 	for index := 0; index < 12; index++ {
-		createRequest := httptest.NewRequest(http.MethodPost, "/v1/orders", bytes.NewBufferString(`{"userId":"mysql-user"}`))
+		createRequest := httptest.NewRequest(http.MethodPost, "/v1/orders", bytes.NewBufferString(`{"userId":"mysql-user","productId":"`+product.ID+`"}`))
 		createRequest.Header.Set("Content-Type", "application/json")
 		createResponse := httptest.NewRecorder()
 		router.ServeHTTP(createResponse, createRequest)
@@ -69,7 +90,7 @@ func TestOrderHTTPMySQLIntegration(t *testing.T) {
 		t.Fatalf("get status = %d, body = %s", getResponse.Code, getResponse.Body.String())
 	}
 
-	updateRequest := httptest.NewRequest(http.MethodPut, "/v1/orders/"+createdIDs[0], bytes.NewBufferString(`{"userId":"mysql-user-updated"}`))
+	updateRequest := httptest.NewRequest(http.MethodPut, "/v1/orders/"+createdIDs[0], bytes.NewBufferString(`{"userId":"mysql-user-updated","productId":"`+product.ID+`"}`))
 	updateRequest.Header.Set("Content-Type", "application/json")
 	updateResponse := httptest.NewRecorder()
 	router.ServeHTTP(updateResponse, updateRequest)

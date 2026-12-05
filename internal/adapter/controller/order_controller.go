@@ -16,8 +16,8 @@ func NewCreateOrderController(service application.CreateOrderService) CreateOrde
 	return CreateOrderController{service: service}
 }
 
-func (c CreateOrderController) Handle(ctx context.Context, userID string) (assembler.OrderResponse, error) {
-	order, err := c.service.Execute(ctx, application.CreateOrderRequest{UserID: userID})
+func (c CreateOrderController) Handle(ctx context.Context, userID, productID string) (assembler.OrderResponse, error) {
+	order, err := c.service.Execute(ctx, application.CreateOrderRequest{UserID: userID, ProductID: productID})
 	if err != nil {
 		return assembler.OrderResponse{}, err
 	}

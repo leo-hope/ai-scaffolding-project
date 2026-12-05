@@ -8,9 +8,10 @@ type Status string
 const StatusCreated Status = "created"
 
 type Order struct {
-	ID     string
-	UserID string
-	Status Status
+	ID        string
+	UserID    string
+	ProductID string
+	Status    Status
 }
 
 // PageQuery describes a bounded, one-based page request.
@@ -26,19 +27,20 @@ type OrderPage struct {
 }
 
 // NewOrder applies the module's creation invariant.
-func NewOrder(id, userID string) (Order, error) {
-	if id == "" || userID == "" {
+func NewOrder(id, userID, productID string) (Order, error) {
+	if id == "" || userID == "" || productID == "" {
 		return Order{}, ErrInvalidOrder
 	}
-	return Order{ID: id, UserID: userID, Status: StatusCreated}, nil
+	return Order{ID: id, UserID: userID, ProductID: productID, Status: StatusCreated}, nil
 }
 
-// WithUserID applies the supported order modification while preserving its identity and status.
-func (o Order) WithUserID(userID string) (Order, error) {
-	if o.ID == "" || userID == "" {
+// WithAttributes applies the supported order modification while preserving identity and status.
+func (o Order) WithAttributes(userID, productID string) (Order, error) {
+	if o.ID == "" || userID == "" || productID == "" {
 		return Order{}, ErrInvalidOrder
 	}
 	o.UserID = userID
+	o.ProductID = productID
 	return o, nil
 }
 
@@ -47,4 +49,11 @@ type Repository interface {
 	Save(context.Context, Order) error
 	FindByID(context.Context, string) (Order, error)
 	List(context.Context, PageQuery) (OrderPage, error)
+}
+
+// ProductRepository is the domain-owned port for products required by orders.
+type ProductRepository interface {
+	Save(context.Context, Product) error
+	FindByID(context.Context, string) (Product, error)
+	List(context.Context, PageQuery) (ProductPage, error)
 }

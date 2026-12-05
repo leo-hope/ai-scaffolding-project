@@ -46,18 +46,24 @@ func main() {
 		if err := repo.AutoMigrateOrder(db); err != nil {
 			log.Fatal(err)
 		}
+		if err := repo.AutoMigrateProduct(db); err != nil {
+			log.Fatal(err)
+		}
 	}
 
-	repository := repo.NewGormOrderRepository(db)
-	createOrder := biz.NewCreateOrderService(repository)
-	getOrder := biz.NewGetOrderService(repository)
-	listOrders := biz.NewListOrdersService(repository)
-	updateOrder := biz.NewUpdateOrderService(repository)
+	orderRepository := repo.NewGormOrderRepository(db)
+	productRepository := repo.NewGormProductRepository(db)
+	createOrder := biz.NewCreateOrderService(orderRepository, productRepository)
+	getOrder := biz.NewGetOrderService(orderRepository)
+	listOrders := biz.NewListOrdersService(orderRepository)
+	updateOrder := biz.NewUpdateOrderService(orderRepository, productRepository)
+	products := biz.NewProductService(productRepository)
 	router := controller.NewRouter(
 		controller.NewCreateOrderController(createOrder),
 		controller.NewGetOrderController(getOrder),
 		controller.NewListOrdersController(listOrders),
 		controller.NewUpdateOrderController(updateOrder),
+		controller.NewProductController(products),
 	)
 	server := &http.Server{Addr: applicationConfig.HTTPAddress, Handler: router}
 

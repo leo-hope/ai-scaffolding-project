@@ -33,7 +33,7 @@ func AutoMigrateOrder(db *gorm.DB) error {
 func (r *GormOrderRepository) Save(ctx context.Context, order domain.Order) error {
 	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"user_id", "status"}),
+		DoUpdates: clause.AssignmentColumns([]string{"user_id", "product_id", "status"}),
 	}).Create(orderRecordFromDomain(order)).Error
 }
 
@@ -70,18 +70,19 @@ func (r *GormOrderRepository) List(ctx context.Context, query domain.PageQuery) 
 
 // orderRecord is the infrastructure persistence model. Keep it separate from the domain entity.
 type orderRecord struct {
-	ID        string    `gorm:"column:id;primaryKey"`
-	UserID    string    `gorm:"column:user_id"`
-	Status    string    `gorm:"column:status"`
+	ID        string    `gorm:"column:id;type:varchar(36);size:36;primaryKey"`
+	UserID    string    `gorm:"column:user_id;type:varchar(36);size:36"`
+	ProductID string    `gorm:"column:product_id;type:varchar(36);size:36;index:idx_orders_product_id"`
+	Status    string    `gorm:"column:status;type:varchar(16);size:16"`
 	CreatedAt time.Time `gorm:"column:created_at;autoCreateTime"`
 }
 
 func (orderRecord) TableName() string { return "orders" }
 
 func orderRecordFromDomain(order domain.Order) *orderRecord {
-	return &orderRecord{ID: order.ID, UserID: order.UserID, Status: string(order.Status)}
+	return &orderRecord{ID: order.ID, UserID: order.UserID, ProductID: order.ProductID, Status: string(order.Status)}
 }
 
 func (r orderRecord) toDomain() domain.Order {
-	return domain.Order{ID: r.ID, UserID: r.UserID, Status: domain.Status(r.Status)}
+	return domain.Order{ID: r.ID, UserID: r.UserID, ProductID: r.ProductID, Status: domain.Status(r.Status)}
 }

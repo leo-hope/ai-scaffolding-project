@@ -7,7 +7,7 @@ import (
 )
 
 func TestOrderRecordDomainMapping(t *testing.T) {
-	order := domain.Order{ID: "order-1", UserID: "user-1", Status: domain.StatusCreated}
+	order := domain.Order{ID: "order-1", UserID: "user-1", ProductID: "product-1", Status: domain.StatusCreated}
 
 	got := orderRecordFromDomain(order).toDomain()
 
