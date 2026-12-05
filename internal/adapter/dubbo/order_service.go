@@ -10,6 +10,6 @@ import (
 type OrderService struct{ service orderapp.CreateService }
 
 func (s OrderService) Create(ctx context.Context, userID string) (string, error) {
-	order, err := s.service.Execute(ctx, orderapp.CreateRequest{UserID: userID})
+	order, err := s.service.Create(ctx, orderapp.CreateRequest{UserID: userID})
 	return order.ID, err
 }

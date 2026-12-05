@@ -27,7 +27,7 @@ func NewListService(repository orderdomain.Repository) ListService {
 	return ListService{repository: repository}
 }
 
-func (s ListService) Execute(ctx context.Context, request ListRequest) (ListResult, error) {
+func (s ListService) List(ctx context.Context, request ListRequest) (ListResult, error) {
 	if err := pagination.Validate(request.Page, request.PageSize); err != nil {
 		return ListResult{}, err
 	}

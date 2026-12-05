@@ -13,6 +13,6 @@ func NewGetService(repository orderdomain.Repository) GetService {
 	return GetService{repository: repository}
 }
 
-func (s GetService) Execute(ctx context.Context, id string) (orderdomain.Order, error) {
+func (s GetService) Get(ctx context.Context, id string) (orderdomain.Order, error) {
 	return s.repository.FindByID(ctx, id)
 }

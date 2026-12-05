@@ -23,7 +23,7 @@ func NewUpdateService(repository orderdomain.Repository, productRepository produ
 	return UpdateService{repository: repository, productRepository: productRepository}
 }
 
-func (s UpdateService) Execute(ctx context.Context, request UpdateRequest) (orderdomain.Order, error) {
+func (s UpdateService) Update(ctx context.Context, request UpdateRequest) (orderdomain.Order, error) {
 	existing, err := s.repository.FindByID(ctx, request.ID)
 	if err != nil {
 		return orderdomain.Order{}, err

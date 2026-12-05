@@ -23,7 +23,7 @@ func NewCreateService(repository orderdomain.Repository, productRepository produ
 	return CreateService{repository: repository, productRepository: productRepository}
 }
 
-func (s CreateService) Execute(ctx context.Context, request CreateRequest) (orderdomain.Order, error) {
+func (s CreateService) Create(ctx context.Context, request CreateRequest) (orderdomain.Order, error) {
 	if err := requireEnabledProduct(ctx, s.productRepository, request.ProductID); err != nil {
 		return orderdomain.Order{}, err
 	}
