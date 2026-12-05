@@ -3,17 +3,11 @@ package bootstrap
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 
 	"github.com/your-org/ai-scaffolding-project/config"
 	"github.com/your-org/ai-scaffolding-project/internal/adapter/controller"
-	ordercontroller "github.com/your-org/ai-scaffolding-project/internal/adapter/controller/order"
-	productcontroller "github.com/your-org/ai-scaffolding-project/internal/adapter/controller/product"
-	orderapp "github.com/your-org/ai-scaffolding-project/internal/application/order"
-	productapp "github.com/your-org/ai-scaffolding-project/internal/application/product"
 	"github.com/your-org/ai-scaffolding-project/internal/infra/dal"
-	"github.com/your-org/ai-scaffolding-project/internal/infra/dal/repo"
 	"gorm.io/gorm"
 )
 
@@ -49,25 +43,19 @@ func (a *Application) Close() error {
 // NewHandler assembles business repositories, services, controllers, and routes.
 // It accepts an existing DB to make route wiring independently testable.
 func NewHandler(db *gorm.DB) http.Handler {
-	orderRepository := repo.NewGormOrderRepository(db)
-	productRepository := repo.NewGormProductRepository(db)
-
-	orders := ordercontroller.New(
-		orderapp.NewCreateService(orderRepository, productRepository),
-		orderapp.NewGetService(orderRepository),
-		orderapp.NewListService(orderRepository),
-		orderapp.NewUpdateService(orderRepository, productRepository),
-	)
-	products := productcontroller.New(productapp.NewService(productRepository))
-	return controller.NewRouter(orders, products)
+	registeredModules := modules()
+	routes := make([]controller.RouteRegistrar, 0, len(registeredModules))
+	for _, module := range registeredModules {
+		routes = append(routes, module.Routes(db))
+	}
+	return controller.NewRouter(routes...)
 }
 
 func migrate(db *gorm.DB) error {
-	if err := repo.AutoMigrateOrder(db); err != nil {
-		return fmt.Errorf("migrate orders: %w", err)
-	}
-	if err := repo.AutoMigrateProduct(db); err != nil {
-		return fmt.Errorf("migrate products: %w", err)
+	for _, module := range modules() {
+		if err := module.Migrate(db); err != nil {
+			return err
+		}
 	}
 	return nil
 }
