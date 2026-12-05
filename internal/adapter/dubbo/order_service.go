@@ -4,7 +4,7 @@ package dubbo
 import (
 	"context"
 
-	biz "github.com/your-org/ai-scaffolding-project/internal/biz/mymoduleA"
+	biz "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
 )
 
 type OrderService struct{ service biz.CreateOrderService }

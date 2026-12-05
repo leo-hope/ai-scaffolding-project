@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	biz "github.com/your-org/ai-scaffolding-project/internal/biz/mymoduleA"
+	biz "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
 	infra "github.com/your-org/ai-scaffolding-project/internal/infra/mymoduleA"
 )
 
