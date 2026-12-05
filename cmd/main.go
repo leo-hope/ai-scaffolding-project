@@ -12,7 +12,7 @@ import (
 
 	"github.com/your-org/ai-scaffolding-project/config"
 	"github.com/your-org/ai-scaffolding-project/internal/adapter/controller"
-	biz "github.com/your-org/ai-scaffolding-project/internal/biz/mymoduleA"
+	biz "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
 	"github.com/your-org/ai-scaffolding-project/internal/common/commoninit"
 	infra "github.com/your-org/ai-scaffolding-project/internal/infra/mymoduleA"
 )
