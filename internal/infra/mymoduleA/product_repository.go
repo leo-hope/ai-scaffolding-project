@@ -29,6 +29,7 @@ func NewMemoryProductRepository() *MemoryProductRepository {
 func (r *MemoryProductRepository) Save(_ context.Context, product domain.Product) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	product.UpdatedAt = time.Now().UTC()
 	stored, found := r.products[product.ID]
 	if !found {
 		stored.createdAt = time.Now().UTC()

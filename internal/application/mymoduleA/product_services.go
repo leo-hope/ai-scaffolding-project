@@ -44,7 +44,10 @@ func (s ProductService) Create(ctx context.Context, request CreateProductRequest
 	if err != nil {
 		return domain.Product{}, err
 	}
-	return product, s.repository.Save(ctx, product)
+	if err := s.repository.Save(ctx, product); err != nil {
+		return domain.Product{}, err
+	}
+	return s.repository.FindByID(ctx, product.ID)
 }
 
 func (s ProductService) Get(ctx context.Context, id string) (domain.Product, error) {
@@ -60,7 +63,10 @@ func (s ProductService) Update(ctx context.Context, request UpdateProductRequest
 	if err != nil {
 		return domain.Product{}, err
 	}
-	return updated, s.repository.Save(ctx, updated)
+	if err := s.repository.Save(ctx, updated); err != nil {
+		return domain.Product{}, err
+	}
+	return s.repository.FindByID(ctx, updated.ID)
 }
 
 func (s ProductService) Disable(ctx context.Context, id string) error {

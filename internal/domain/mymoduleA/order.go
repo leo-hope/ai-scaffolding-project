@@ -1,7 +1,10 @@
 // Package mymodulea contains the business rules for module A orders.
 package mymodulea
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 type Status string
 
@@ -12,6 +15,7 @@ type Order struct {
 	UserID    string
 	ProductID string
 	Status    Status
+	UpdatedAt time.Time
 }
 
 // PageQuery describes a bounded, one-based page request.

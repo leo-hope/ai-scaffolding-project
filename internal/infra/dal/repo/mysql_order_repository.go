@@ -33,7 +33,7 @@ func AutoMigrateOrder(db *gorm.DB) error {
 func (r *GormOrderRepository) Save(ctx context.Context, order domain.Order) error {
 	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"user_id", "product_id", "status"}),
+		DoUpdates: clause.AssignmentColumns([]string{"user_id", "product_id", "status", "updated_at"}),
 	}).Create(orderRecordFromDomain(order)).Error
 }
 
@@ -75,14 +75,15 @@ type orderRecord struct {
 	ProductID string    `gorm:"column:product_id;type:varchar(36);size:36;index:idx_orders_product_id"`
 	Status    string    `gorm:"column:status;type:varchar(16);size:16"`
 	CreatedAt time.Time `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt time.Time `gorm:"column:updated_at;type:datetime(3);autoUpdateTime"`
 }
 
 func (orderRecord) TableName() string { return "orders" }
 
 func orderRecordFromDomain(order domain.Order) *orderRecord {
-	return &orderRecord{ID: order.ID, UserID: order.UserID, ProductID: order.ProductID, Status: string(order.Status)}
+	return &orderRecord{ID: order.ID, UserID: order.UserID, ProductID: order.ProductID, Status: string(order.Status), UpdatedAt: order.UpdatedAt}
 }
 
 func (r orderRecord) toDomain() domain.Order {
-	return domain.Order{ID: r.ID, UserID: r.UserID, ProductID: r.ProductID, Status: domain.Status(r.Status)}
+	return domain.Order{ID: r.ID, UserID: r.UserID, ProductID: r.ProductID, Status: domain.Status(r.Status), UpdatedAt: r.UpdatedAt}
 }

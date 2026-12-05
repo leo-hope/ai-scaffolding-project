@@ -26,7 +26,7 @@ func AutoMigrateProduct(db *gorm.DB) error {
 func (r *GormProductRepository) Save(ctx context.Context, product domain.Product) error {
 	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"name", "price", "status"}),
+		DoUpdates: clause.AssignmentColumns([]string{"name", "price", "status", "updated_at"}),
 	}).Create(productRecordFromDomain(product)).Error
 }
 
@@ -67,14 +67,15 @@ type productRecord struct {
 	Price     int64     `gorm:"column:price"`
 	Status    string    `gorm:"column:status;type:varchar(16);size:16"`
 	CreatedAt time.Time `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt time.Time `gorm:"column:updated_at;type:datetime(3);autoUpdateTime"`
 }
 
 func (productRecord) TableName() string { return "products" }
 
 func productRecordFromDomain(product domain.Product) *productRecord {
-	return &productRecord{ID: product.ID, Name: product.Name, Price: product.Price, Status: string(product.Status)}
+	return &productRecord{ID: product.ID, Name: product.Name, Price: product.Price, Status: string(product.Status), UpdatedAt: product.UpdatedAt}
 }
 
 func (r productRecord) toDomain() domain.Product {
-	return domain.Product{ID: r.ID, Name: r.Name, Price: r.Price, Status: domain.ProductStatus(r.Status)}
+	return domain.Product{ID: r.ID, Name: r.Name, Price: r.Price, Status: domain.ProductStatus(r.Status), UpdatedAt: r.UpdatedAt}
 }

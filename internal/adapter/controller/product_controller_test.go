@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 func TestNewRouter_ProductCRUD(t *testing.T) {
@@ -19,14 +20,18 @@ func TestNewRouter_ProductCRUD(t *testing.T) {
 	}
 
 	var created struct {
-		ID     string `json:"id"`
-		Status string `json:"status"`
+		ID        string    `json:"id"`
+		Status    string    `json:"status"`
+		UpdatedAt time.Time `json:"updatedAt"`
 	}
 	if err := json.Unmarshal(createResponse.Body.Bytes(), &created); err != nil {
 		t.Fatalf("decode create response: %v", err)
 	}
 	if created.Status != "enabled" {
 		t.Fatalf("status = %q, want enabled", created.Status)
+	}
+	if created.UpdatedAt.IsZero() {
+		t.Fatal("created product updatedAt must be populated")
 	}
 
 	updateRequest := httptest.NewRequest(http.MethodPut, "/v1/products/"+created.ID, bytes.NewBufferString(`{"name":"Pro","price":19900,"status":"enabled"}`))
@@ -44,15 +49,19 @@ func TestNewRouter_ProductCRUD(t *testing.T) {
 		t.Fatalf("get status = %d, want %d", getResponse.Code, http.StatusOK)
 	}
 	var product struct {
-		Name   string `json:"name"`
-		Price  int64  `json:"price"`
-		Status string `json:"status"`
+		Name      string    `json:"name"`
+		Price     int64     `json:"price"`
+		Status    string    `json:"status"`
+		UpdatedAt time.Time `json:"updatedAt"`
 	}
 	if err := json.Unmarshal(getResponse.Body.Bytes(), &product); err != nil {
 		t.Fatalf("decode get response: %v", err)
 	}
 	if product.Name != "Pro" || product.Price != 19900 || product.Status != "enabled" {
 		t.Fatalf("unexpected product: %#v", product)
+	}
+	if product.UpdatedAt.IsZero() {
+		t.Fatal("updated product updatedAt must be populated")
 	}
 
 	deleteRequest := httptest.NewRequest(http.MethodDelete, "/v1/products/"+created.ID, nil)

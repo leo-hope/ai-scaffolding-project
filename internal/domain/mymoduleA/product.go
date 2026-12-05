@@ -1,6 +1,9 @@
 package mymodulea
 
-import "strings"
+import (
+	"strings"
+	"time"
+)
 
 type ProductStatus string
 
@@ -10,10 +13,11 @@ const (
 )
 
 type Product struct {
-	ID     string
-	Name   string
-	Price  int64
-	Status ProductStatus
+	ID        string
+	Name      string
+	Price     int64
+	Status    ProductStatus
+	UpdatedAt time.Time
 }
 
 type ProductPage struct {

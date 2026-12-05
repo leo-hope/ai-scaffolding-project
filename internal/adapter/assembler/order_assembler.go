@@ -1,13 +1,18 @@
 // Package assembler converts domain models to transport models.
 package assembler
 
-import domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
+import (
+	"time"
+
+	domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
+)
 
 type OrderResponse struct {
-	ID        string `json:"id"`
-	UserID    string `json:"userId"`
-	ProductID string `json:"productId"`
-	Status    string `json:"status"`
+	ID        string    `json:"id"`
+	UserID    string    `json:"userId"`
+	ProductID string    `json:"productId"`
+	Status    string    `json:"status"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 type OrderPageResponse struct {
@@ -19,7 +24,7 @@ type OrderPageResponse struct {
 }
 
 func ToOrderResponse(order domain.Order) OrderResponse {
-	return OrderResponse{ID: order.ID, UserID: order.UserID, ProductID: order.ProductID, Status: string(order.Status)}
+	return OrderResponse{ID: order.ID, UserID: order.UserID, ProductID: order.ProductID, Status: string(order.Status), UpdatedAt: order.UpdatedAt}
 }
 
 func ToOrderPageResponse(orders []domain.Order, total int64, page, pageSize, totalPages int) OrderPageResponse {

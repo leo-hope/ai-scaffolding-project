@@ -30,5 +30,8 @@ func (s CreateOrderService) Execute(ctx context.Context, request CreateOrderRequ
 	if err != nil {
 		return domain.Order{}, err
 	}
-	return order, s.repository.Save(ctx, order)
+	if err := s.repository.Save(ctx, order); err != nil {
+		return domain.Order{}, err
+	}
+	return s.repository.FindByID(ctx, order.ID)
 }

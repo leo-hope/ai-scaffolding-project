@@ -2,12 +2,13 @@ package repo
 
 import (
 	"testing"
+	"time"
 
 	domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
 )
 
 func TestOrderRecordDomainMapping(t *testing.T) {
-	order := domain.Order{ID: "order-1", UserID: "user-1", ProductID: "product-1", Status: domain.StatusCreated}
+	order := domain.Order{ID: "order-1", UserID: "user-1", ProductID: "product-1", Status: domain.StatusCreated, UpdatedAt: time.Date(2026, 12, 5, 1, 2, 3, 0, time.UTC)}
 
 	got := orderRecordFromDomain(order).toDomain()
 

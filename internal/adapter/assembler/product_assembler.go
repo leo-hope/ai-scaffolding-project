@@ -1,12 +1,17 @@
 package assembler
 
-import domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
+import (
+	"time"
+
+	domain "github.com/your-org/ai-scaffolding-project/internal/domain/mymoduleA"
+)
 
 type ProductResponse struct {
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	Price  int64  `json:"price"`
-	Status string `json:"status"`
+	ID        string    `json:"id"`
+	Name      string    `json:"name"`
+	Price     int64     `json:"price"`
+	Status    string    `json:"status"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 type ProductPageResponse struct {
@@ -18,7 +23,7 @@ type ProductPageResponse struct {
 }
 
 func ToProductResponse(product domain.Product) ProductResponse {
-	return ProductResponse{ID: product.ID, Name: product.Name, Price: product.Price, Status: string(product.Status)}
+	return ProductResponse{ID: product.ID, Name: product.Name, Price: product.Price, Status: string(product.Status), UpdatedAt: product.UpdatedAt}
 }
 
 func ToProductPageResponse(products []domain.Product, total int64, page, pageSize, totalPages int) ProductPageResponse {

@@ -34,5 +34,8 @@ func (s UpdateOrderService) Execute(ctx context.Context, request UpdateOrderRequ
 	if err != nil {
 		return domain.Order{}, err
 	}
-	return updated, s.repository.Save(ctx, updated)
+	if err := s.repository.Save(ctx, updated); err != nil {
+		return domain.Order{}, err
+	}
+	return s.repository.FindByID(ctx, updated.ID)
 }

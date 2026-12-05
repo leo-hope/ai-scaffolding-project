@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	biz "github.com/your-org/ai-scaffolding-project/internal/application/mymoduleA"
@@ -43,10 +44,14 @@ func TestNewRouter_CreateOrder(t *testing.T) {
 	}
 
 	var created struct {
-		ID string `json:"id"`
+		ID        string    `json:"id"`
+		UpdatedAt time.Time `json:"updatedAt"`
 	}
 	if err := json.Unmarshal(response.Body.Bytes(), &created); err != nil {
 		t.Fatalf("decode create response: %v", err)
+	}
+	if created.UpdatedAt.IsZero() {
+		t.Fatal("created order updatedAt must be populated")
 	}
 
 	getRequest := httptest.NewRequest(http.MethodGet, "/v1/orders/"+created.ID, nil)
@@ -95,13 +100,17 @@ func TestNewRouter_UpdateOrder(t *testing.T) {
 	}
 
 	var updated struct {
-		UserID string `json:"userId"`
+		UserID    string    `json:"userId"`
+		UpdatedAt time.Time `json:"updatedAt"`
 	}
 	if err := json.Unmarshal(updateResponse.Body.Bytes(), &updated); err != nil {
 		t.Fatalf("decode update response: %v", err)
 	}
 	if updated.UserID != "user-after" {
 		t.Fatalf("userId = %q, want %q", updated.UserID, "user-after")
+	}
+	if updated.UpdatedAt.IsZero() {
+		t.Fatal("updated order updatedAt must be populated")
 	}
 }
 
