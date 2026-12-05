@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/your-org/ai-scaffolding-project/internal/infra/dal/repo"
+
 	"github.com/gin-gonic/gin"
 	ordercontroller "github.com/your-org/ai-scaffolding-project/internal/adapter/controller/order"
 	productcontroller "github.com/your-org/ai-scaffolding-project/internal/adapter/controller/product"
@@ -17,7 +19,6 @@ import (
 	productapp "github.com/your-org/ai-scaffolding-project/internal/application/product"
 	orderdomain "github.com/your-org/ai-scaffolding-project/internal/domain/order"
 	productdomain "github.com/your-org/ai-scaffolding-project/internal/domain/product"
-	infra "github.com/your-org/ai-scaffolding-project/internal/infra/repository"
 )
 
 func TestNewRouter_Health(t *testing.T) {
@@ -206,10 +207,10 @@ func TestNewRouter_ListOrdersRejectsInvalidPagination(t *testing.T) {
 	}
 }
 
-func testRouter() (*gin.Engine, *infra.MemoryOrderRepository) {
+func testRouter() (*gin.Engine, *repo.MemoryOrderRepository) {
 	gin.SetMode(gin.TestMode)
-	repository := infra.NewMemoryOrderRepository()
-	productRepository := infra.NewMemoryProductRepository()
+	repository := repo.NewMemoryOrderRepository()
+	productRepository := repo.NewMemoryProductRepository()
 	if err := productRepository.Save(context.Background(), productdomain.Product{ID: "product-enabled", Name: "Product", Price: 100, Status: productdomain.StatusEnabled}); err != nil {
 		panic(err)
 	}

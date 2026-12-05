@@ -1,5 +1,5 @@
 // Package mymodulea contains infrastructure implementations for module A.
-package mymodulea
+package repo
 
 import (
 	"context"
