@@ -19,7 +19,7 @@ go test ./...
 ## 分层约定
 
 - `internal/adapter`：HTTP、gRPC、Dubbo、Pulsar、Job 等输入适配器。
-- `internal/biz`：应用服务和业务编排。
+- `internal/application`：应用层和业务编排层。
 - `internal/domain`：领域实体、值对象和领域服务。
 - `internal/infra`：仓库、缓存与其他基础设施实现。
 - `internal/integration`：外部服务防腐层。
