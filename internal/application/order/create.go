@@ -24,9 +24,14 @@ func NewCreateService(repository orderdomain.Repository, productRepository produ
 }
 
 func (s CreateService) Create(ctx context.Context, request CreateRequest) (orderdomain.Order, error) {
+
+	// 检查商品有效性
 	if err := requireEnabledProduct(ctx, s.productRepository, request.ProductID); err != nil {
 		return orderdomain.Order{}, err
 	}
+
+	// 计算订单价格
+
 	created, err := orderdomain.New(uuid.NewString(), request.UserID, request.ProductID)
 	if err != nil {
 		return orderdomain.Order{}, err
