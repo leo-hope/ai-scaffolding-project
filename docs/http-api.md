@@ -23,7 +23,7 @@ curl -X POST http://localhost:8080/v1/orders \
   -d '{"userId":"user-123","productId":"<enabled-product-id>"}'
 ```
 
-Order responses include `totalAmount`, an integer total in minor currency units (for example, cents). It is calculated from the enabled product's price when the order is created or its product is changed. Order and product responses also include `updatedAt`, the most recent persistence timestamp. It is encoded as an RFC 3339 timestamp with fractional seconds when present. Route registration belongs in `internal/adapter/controller/gin_router.go`; keep its handlers thin and delegate business work to `internal/application`.
+Order responses include `totalAmount`, an integer total in minor currency units (for example, cents). It is calculated from the enabled product's price when the order is created or its product is changed. They also include `createdAt` and `updatedAt`, the creation and most recent persistence timestamps, encoded as RFC 3339 timestamps with fractional seconds when present. Route registration belongs in `internal/adapter/controller/gin_router.go`; keep its handlers thin and delegate business work to `internal/application`.
 
 Read the created order:
 

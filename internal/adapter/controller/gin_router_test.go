@@ -53,6 +53,7 @@ func TestNewRouter_CreateOrder(t *testing.T) {
 		Title       string    `json:"title"`
 		ShopID      string    `json:"shopId"`
 		TotalAmount int64     `json:"totalAmount"`
+		CreatedAt   time.Time `json:"createdAt"`
 		UpdatedAt   time.Time `json:"updatedAt"`
 	}
 	if err := json.Unmarshal(response.Body.Bytes(), &created); err != nil {
@@ -60,6 +61,9 @@ func TestNewRouter_CreateOrder(t *testing.T) {
 	}
 	if created.UpdatedAt.IsZero() {
 		t.Fatal("created order updatedAt must be populated")
+	}
+	if created.CreatedAt.IsZero() {
+		t.Fatal("created order createdAt must be populated")
 	}
 	if created.TotalAmount != 100 {
 		t.Fatalf("totalAmount = %d, want 100", created.TotalAmount)
@@ -73,6 +77,15 @@ func TestNewRouter_CreateOrder(t *testing.T) {
 	router.ServeHTTP(getResponse, getRequest)
 	if getResponse.Code != http.StatusOK {
 		t.Fatalf("get status = %d, want %d; body = %s", getResponse.Code, http.StatusOK, getResponse.Body.String())
+	}
+	var fetched struct {
+		CreatedAt time.Time `json:"createdAt"`
+	}
+	if err := json.Unmarshal(getResponse.Body.Bytes(), &fetched); err != nil {
+		t.Fatalf("decode get response: %v", err)
+	}
+	if fetched.CreatedAt.IsZero() {
+		t.Fatal("fetched order createdAt must be populated")
 	}
 }
 
@@ -175,7 +188,8 @@ func TestNewRouter_ListOrders(t *testing.T) {
 	}
 	var page struct {
 		Items []struct {
-			ID string `json:"id"`
+			ID        string    `json:"id"`
+			CreatedAt time.Time `json:"createdAt"`
 		} `json:"items"`
 		Total      int64 `json:"total"`
 		Page       int   `json:"page"`
@@ -190,6 +204,9 @@ func TestNewRouter_ListOrders(t *testing.T) {
 	}
 	if page.Items[0].ID != "order-11" {
 		t.Fatalf("first item = %q, want newest order-11", page.Items[0].ID)
+	}
+	if page.Items[0].CreatedAt.IsZero() {
+		t.Fatal("listed order createdAt must be populated")
 	}
 
 	secondRequest := httptest.NewRequest(http.MethodGet, "/v1/orders?page=2&pageSize=5", nil)
