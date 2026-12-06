@@ -140,7 +140,7 @@ func TestNewRouter_ProductListAndValidation(t *testing.T) {
 
 func TestNewRouter_OrderRejectsDisabledProduct(t *testing.T) {
 	router, _ := testRouter()
-	request := httptest.NewRequest(http.MethodPost, "/v1/orders", bytes.NewBufferString(`{"userId":"user","productId":"product-disabled"}`))
+	request := httptest.NewRequest(http.MethodPost, "/v1/orders", bytes.NewBufferString(`{"userId":"user","items":[{"productId":"product-disabled","quantity":1}]}`))
 	request.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, request)

@@ -35,17 +35,22 @@ func (c Controller) RegisterRoutes(routes *gin.RouterGroup) {
 }
 
 type createBody struct {
-	UserID    string `json:"userId" binding:"required"`
+	UserID string     `json:"userId" binding:"required"`
+	Items  []itemBody `json:"items" binding:"required,min=1"`
+}
+
+type itemBody struct {
 	ProductID string `json:"productId" binding:"required"`
+	Quantity  int64  `json:"quantity" binding:"required,gte=1"`
 }
 
 func (c Controller) handleCreate(ctx *gin.Context) {
 	var body createBody
 	if err := ctx.ShouldBindJSON(&body); err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": "userId and productId are required"})
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "userId and one or more items with productId and positive quantity are required"})
 		return
 	}
-	response, err := c.Create(ctx.Request.Context(), strings.TrimSpace(body.UserID), strings.TrimSpace(body.ProductID))
+	response, err := c.Create(ctx.Request.Context(), strings.TrimSpace(body.UserID), toItemRequests(body.Items))
 	if err != nil {
 		writeError(ctx, err)
 		return
@@ -65,10 +70,10 @@ func (c Controller) handleGet(ctx *gin.Context) {
 func (c Controller) handleUpdate(ctx *gin.Context) {
 	var body createBody
 	if err := ctx.ShouldBindJSON(&body); err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": "userId and productId are required"})
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": "userId and one or more items with productId and positive quantity are required"})
 		return
 	}
-	response, err := c.Update(ctx.Request.Context(), ctx.Param("id"), strings.TrimSpace(body.UserID), strings.TrimSpace(body.ProductID))
+	response, err := c.Update(ctx.Request.Context(), ctx.Param("id"), strings.TrimSpace(body.UserID), toItemRequests(body.Items))
 	if err != nil {
 		writeError(ctx, err)
 		return
@@ -95,8 +100,8 @@ func (c Controller) handleList(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, response)
 }
 
-func (c Controller) Create(ctx context.Context, userID, productID string) (assembler.OrderResponse, error) {
-	order, err := c.createService.Create(ctx, orderapp.CreateRequest{UserID: userID, ProductID: productID})
+func (c Controller) Create(ctx context.Context, userID string, items []orderapp.ItemRequest) (assembler.OrderResponse, error) {
+	order, err := c.createService.Create(ctx, orderapp.CreateRequest{UserID: userID, Items: items})
 	if err != nil {
 		return assembler.OrderResponse{}, err
 	}
@@ -111,12 +116,20 @@ func (c Controller) Get(ctx context.Context, id string) (assembler.OrderResponse
 	return assembler.ToOrderResponse(order), nil
 }
 
-func (c Controller) Update(ctx context.Context, id, userID, productID string) (assembler.OrderResponse, error) {
-	order, err := c.updateService.Update(ctx, orderapp.UpdateRequest{ID: id, UserID: userID, ProductID: productID})
+func (c Controller) Update(ctx context.Context, id, userID string, items []orderapp.ItemRequest) (assembler.OrderResponse, error) {
+	order, err := c.updateService.Update(ctx, orderapp.UpdateRequest{ID: id, UserID: userID, Items: items})
 	if err != nil {
 		return assembler.OrderResponse{}, err
 	}
 	return assembler.ToOrderResponse(order), nil
+}
+
+func toItemRequests(items []itemBody) []orderapp.ItemRequest {
+	requests := make([]orderapp.ItemRequest, 0, len(items))
+	for _, item := range items {
+		requests = append(requests, orderapp.ItemRequest{ProductID: strings.TrimSpace(item.ProductID), Quantity: item.Quantity})
+	}
+	return requests
 }
 
 func (c Controller) List(ctx context.Context, request orderapp.ListRequest) (assembler.OrderPageResponse, error) {

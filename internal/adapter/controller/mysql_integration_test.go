@@ -70,7 +70,7 @@ func TestOrderHTTPMySQLIntegration(t *testing.T) {
 
 	createdIDs := make([]string, 0, 12)
 	for index := 0; index < 12; index++ {
-		createRequest := httptest.NewRequest(http.MethodPost, "/v1/orders", bytes.NewBufferString(`{"userId":"mysql-user","productId":"`+product.ID+`"}`))
+		createRequest := httptest.NewRequest(http.MethodPost, "/v1/orders", bytes.NewBufferString(`{"userId":"mysql-user","items":[{"productId":"`+product.ID+`","quantity":1}]}`))
 		createRequest.Header.Set("Content-Type", "application/json")
 		createResponse := httptest.NewRecorder()
 		router.ServeHTTP(createResponse, createRequest)
@@ -86,7 +86,10 @@ func TestOrderHTTPMySQLIntegration(t *testing.T) {
 		}
 		createdIDs = append(createdIDs, created.ID)
 	}
-	t.Cleanup(func() { db.Exec("DELETE FROM orders WHERE id IN ?", createdIDs) })
+	t.Cleanup(func() {
+		db.Exec("DELETE FROM order_items WHERE order_id IN ?", createdIDs)
+		db.Exec("DELETE FROM orders WHERE id IN ?", createdIDs)
+	})
 
 	getRequest := httptest.NewRequest(http.MethodGet, "/v1/orders/"+createdIDs[0], nil)
 	getResponse := httptest.NewRecorder()
@@ -95,7 +98,7 @@ func TestOrderHTTPMySQLIntegration(t *testing.T) {
 		t.Fatalf("get status = %d, body = %s", getResponse.Code, getResponse.Body.String())
 	}
 
-	updateRequest := httptest.NewRequest(http.MethodPut, "/v1/orders/"+createdIDs[0], bytes.NewBufferString(`{"userId":"mysql-user-updated","productId":"`+product.ID+`"}`))
+	updateRequest := httptest.NewRequest(http.MethodPut, "/v1/orders/"+createdIDs[0], bytes.NewBufferString(`{"userId":"mysql-user-updated","items":[{"productId":"`+product.ID+`","quantity":2}]}`))
 	updateRequest.Header.Set("Content-Type", "application/json")
 	updateResponse := httptest.NewRecorder()
 	router.ServeHTTP(updateResponse, updateRequest)

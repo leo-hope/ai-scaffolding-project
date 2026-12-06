@@ -9,7 +9,7 @@ import (
 
 type OrderService struct{ service orderapp.CreateService }
 
-func (s OrderService) Create(ctx context.Context, userID string) (string, error) {
-	order, err := s.service.Create(ctx, orderapp.CreateRequest{UserID: userID})
+func (s OrderService) Create(ctx context.Context, userID, productID string, quantity int64) (string, error) {
+	order, err := s.service.Create(ctx, orderapp.CreateRequest{UserID: userID, Items: []orderapp.ItemRequest{{ProductID: productID, Quantity: quantity}}})
 	return order.ID, err
 }

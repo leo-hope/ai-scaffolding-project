@@ -8,9 +8,9 @@ import (
 )
 
 type UpdateRequest struct {
-	ID        string
-	UserID    string
-	ProductID string
+	ID     string
+	UserID string
+	Items  []ItemRequest
 }
 
 // UpdateService updates the fields that the order domain allows clients to modify.
@@ -28,11 +28,11 @@ func (s UpdateService) Update(ctx context.Context, request UpdateRequest) (order
 	if err != nil {
 		return orderdomain.Order{}, err
 	}
-	product, err := requireEnabledProduct(ctx, s.productRepository, request.ProductID)
+	items, err := resolveOrderItems(ctx, s.productRepository, request.Items)
 	if err != nil {
 		return orderdomain.Order{}, err
 	}
-	updated, err := existing.WithAttributes(request.UserID, request.ProductID, product.Name, product.ShopID, product.Price)
+	updated, err := existing.WithAttributes(request.UserID, items)
 	if err != nil {
 		return orderdomain.Order{}, err
 	}

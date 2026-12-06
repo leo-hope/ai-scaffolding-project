@@ -12,8 +12,9 @@ import (
 
 // MemoryOrderRepository is a replaceable example; use a database-backed repository in production.
 type MemoryOrderRepository struct {
-	mu     sync.RWMutex
-	orders map[string]memoryOrder
+	mu         sync.RWMutex
+	orders     map[string]memoryOrder
+	nextItemID int64
 }
 
 type memoryOrder struct {
@@ -36,6 +37,16 @@ func (r *MemoryOrderRepository) Save(_ context.Context, order orderdomain.Order)
 		order.CreatedAt = now
 	} else {
 		order.CreatedAt = stored.order.CreatedAt
+	}
+	for index := range order.Items {
+		if order.Items[index].ID == 0 {
+			r.nextItemID++
+			order.Items[index].ID = r.nextItemID
+			continue
+		}
+		if order.Items[index].ID > r.nextItemID {
+			r.nextItemID = order.Items[index].ID
+		}
 	}
 	stored.order = order
 	r.orders[order.ID] = stored

@@ -38,7 +38,7 @@ func TestNewRouter_Health(t *testing.T) {
 
 func TestNewRouter_CreateOrder(t *testing.T) {
 	router, _ := testRouter()
-	request := httptest.NewRequest(http.MethodPost, "/v1/orders", bytes.NewBufferString(`{"userId":"user-123","productId":"product-enabled"}`))
+	request := httptest.NewRequest(http.MethodPost, "/v1/orders", bytes.NewBufferString(`{"userId":"user-123","items":[{"productId":"product-enabled","quantity":2},{"productId":"product-enabled-2","quantity":1}]}`))
 	request.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 
@@ -49,12 +49,18 @@ func TestNewRouter_CreateOrder(t *testing.T) {
 	}
 
 	var created struct {
-		ID          string    `json:"id"`
-		Title       string    `json:"title"`
-		ShopID      string    `json:"shopId"`
-		TotalAmount int64     `json:"totalAmount"`
-		CreatedAt   time.Time `json:"createdAt"`
-		UpdatedAt   time.Time `json:"updatedAt"`
+		ID          string `json:"id"`
+		Title       string `json:"title"`
+		ShopID      string `json:"shopId"`
+		TotalAmount int64  `json:"totalAmount"`
+		Items       []struct {
+			ID          int64  `json:"id"`
+			ProductID   string `json:"productId"`
+			Quantity    int64  `json:"quantity"`
+			TotalAmount int64  `json:"totalAmount"`
+		} `json:"items"`
+		CreatedAt time.Time `json:"createdAt"`
+		UpdatedAt time.Time `json:"updatedAt"`
 	}
 	if err := json.Unmarshal(response.Body.Bytes(), &created); err != nil {
 		t.Fatalf("decode create response: %v", err)
@@ -65,11 +71,14 @@ func TestNewRouter_CreateOrder(t *testing.T) {
 	if created.CreatedAt.IsZero() {
 		t.Fatal("created order createdAt must be populated")
 	}
-	if created.TotalAmount != 100 {
-		t.Fatalf("totalAmount = %d, want 100", created.TotalAmount)
+	if created.TotalAmount != 450 {
+		t.Fatalf("totalAmount = %d, want 450", created.TotalAmount)
 	}
 	if created.Title != "Product" || created.ShopID != "shop-1" {
 		t.Fatalf("title/shopId = %q/%q, want Product/shop-1", created.Title, created.ShopID)
+	}
+	if len(created.Items) != 2 || created.Items[0].ID == 0 || created.Items[1].ID == 0 || created.Items[0].ProductID != "product-enabled" || created.Items[0].Quantity != 2 || created.Items[0].TotalAmount != 200 || created.Items[1].TotalAmount != 250 {
+		t.Fatalf("items = %#v, want two product snapshots", created.Items)
 	}
 
 	getRequest := httptest.NewRequest(http.MethodGet, "/v1/orders/"+created.ID, nil)
@@ -103,7 +112,7 @@ func TestNewRouter_GetOrderNotFound(t *testing.T) {
 
 func TestNewRouter_UpdateOrder(t *testing.T) {
 	router, _ := testRouter()
-	createRequest := httptest.NewRequest(http.MethodPost, "/v1/orders", bytes.NewBufferString(`{"userId":"user-before","productId":"product-enabled"}`))
+	createRequest := httptest.NewRequest(http.MethodPost, "/v1/orders", bytes.NewBufferString(`{"userId":"user-before","items":[{"productId":"product-enabled","quantity":1}]}`))
 	createRequest.Header.Set("Content-Type", "application/json")
 	createResponse := httptest.NewRecorder()
 	router.ServeHTTP(createResponse, createRequest)
@@ -118,7 +127,7 @@ func TestNewRouter_UpdateOrder(t *testing.T) {
 		t.Fatalf("decode create response: %v", err)
 	}
 
-	updateRequest := httptest.NewRequest(http.MethodPut, "/v1/orders/"+created.ID, bytes.NewBufferString(`{"userId":"user-after","productId":"product-enabled-2"}`))
+	updateRequest := httptest.NewRequest(http.MethodPut, "/v1/orders/"+created.ID, bytes.NewBufferString(`{"userId":"user-after","items":[{"productId":"product-enabled-2","quantity":3}]}`))
 	updateRequest.Header.Set("Content-Type", "application/json")
 	updateResponse := httptest.NewRecorder()
 	router.ServeHTTP(updateResponse, updateRequest)
@@ -128,11 +137,15 @@ func TestNewRouter_UpdateOrder(t *testing.T) {
 
 	var updated struct {
 		UserID      string    `json:"userId"`
-		ProductID   string    `json:"productId"`
 		Title       string    `json:"title"`
 		ShopID      string    `json:"shopId"`
 		TotalAmount int64     `json:"totalAmount"`
 		UpdatedAt   time.Time `json:"updatedAt"`
+		Items       []struct {
+			ID        int64  `json:"id"`
+			ProductID string `json:"productId"`
+			Quantity  int64  `json:"quantity"`
+		} `json:"items"`
 	}
 	if err := json.Unmarshal(updateResponse.Body.Bytes(), &updated); err != nil {
 		t.Fatalf("decode update response: %v", err)
@@ -143,14 +156,14 @@ func TestNewRouter_UpdateOrder(t *testing.T) {
 	if updated.UpdatedAt.IsZero() {
 		t.Fatal("updated order updatedAt must be populated")
 	}
-	if updated.ProductID != "product-enabled-2" || updated.Title != "Premium product" || updated.ShopID != "shop-2" || updated.TotalAmount != 250 {
-		t.Fatalf("updated product snapshot = %#v, want product-enabled-2/Premium product/shop-2/250", updated)
+	if updated.Title != "Premium product" || updated.ShopID != "shop-2" || updated.TotalAmount != 750 || len(updated.Items) != 1 || updated.Items[0].ID == 0 || updated.Items[0].ProductID != "product-enabled-2" || updated.Items[0].Quantity != 3 {
+		t.Fatalf("updated product snapshot = %#v, want product-enabled-2/Premium product/shop-2/750", updated)
 	}
 }
 
 func TestNewRouter_UpdateOrderRejectsMissingOrder(t *testing.T) {
 	router, _ := testRouter()
-	request := httptest.NewRequest(http.MethodPut, "/v1/orders/missing", bytes.NewBufferString(`{"userId":"user","productId":"product-enabled"}`))
+	request := httptest.NewRequest(http.MethodPut, "/v1/orders/missing", bytes.NewBufferString(`{"userId":"user","items":[{"productId":"product-enabled","quantity":1}]}`))
 	request.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, request)
@@ -161,7 +174,7 @@ func TestNewRouter_UpdateOrderRejectsMissingOrder(t *testing.T) {
 
 func TestNewRouter_UpdateOrderRejectsBlankUserID(t *testing.T) {
 	router, _ := testRouter()
-	request := httptest.NewRequest(http.MethodPut, "/v1/orders/missing", bytes.NewBufferString(`{"userId":"   ","productId":"product-enabled"}`))
+	request := httptest.NewRequest(http.MethodPut, "/v1/orders/missing", bytes.NewBufferString(`{"userId":"   ","items":[{"productId":"product-enabled","quantity":1}]}`))
 	request.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, request)
@@ -174,7 +187,7 @@ func TestNewRouter_ListOrders(t *testing.T) {
 	router, repository := testRouter()
 	for index := 0; index < 12; index++ {
 		id := fmt.Sprintf("order-%02d", index)
-		if err := repository.Save(context.Background(), orderdomain.Order{ID: id, UserID: "user", ProductID: "product-enabled", Status: orderdomain.StatusCreated}); err != nil {
+		if err := repository.Save(context.Background(), orderdomain.Order{ID: id, UserID: "user", Title: "Product", ShopID: "shop-1", Status: orderdomain.StatusCreated, Items: []orderdomain.OrderItem{{ProductID: "product-enabled", Title: "Product", ShopID: "shop-1", UnitPrice: 100, Quantity: 1, TotalAmount: 100}}, TotalAmount: 100}); err != nil {
 			t.Fatalf("seed order: %v", err)
 		}
 	}

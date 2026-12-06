@@ -8,7 +8,7 @@ The service starts a Gin server on `:8080` by default. Override the listen addre
 | `POST` | `/v1/orders` | Creates the module-A order example. |
 | `GET` | `/v1/orders` | Lists orders with bounded offset pagination. |
 | `GET` | `/v1/orders/:id` | Reads a persisted module-A order. |
-| `PUT` | `/v1/orders/:id` | Updates the order's `userId` and `productId`. |
+| `PUT` | `/v1/orders/:id` | Replaces the order's user and item lines. |
 | `POST` | `/v1/products` | Creates a product. |
 | `GET` | `/v1/products` | Lists products with bounded offset pagination. |
 | `GET` | `/v1/products/:id` | Reads a product. |
@@ -20,10 +20,10 @@ Create an order:
 ```bash
 curl -X POST http://localhost:8080/v1/orders \
   -H 'Content-Type: application/json' \
-  -d '{"userId":"user-123","productId":"<enabled-product-id>"}'
+  -d '{"userId":"user-123","items":[{"productId":"<enabled-product-id>","quantity":2}]}'
 ```
 
-Order responses include `totalAmount`, an integer total in minor currency units (for example, cents). It is calculated from the enabled product's price when the order is created or its product is changed. They also include `createdAt` and `updatedAt`, the creation and most recent persistence timestamps, encoded as RFC 3339 timestamps with fractional seconds when present. Route registration belongs in `internal/adapter/controller/gin_router.go`; keep its handlers thin and delegate business work to `internal/application`.
+Order responses include `items`; each line contains its generated numeric `id` plus immutable product, title, shop, unit-price, quantity, and line-total snapshots. `totalAmount` is the sum of all line totals in minor currency units (for example, cents). Root `title` and `shopId` are retained for compatibility and come from the first line item. Responses also include `createdAt` and `updatedAt`, encoded as RFC 3339 timestamps with fractional seconds when present. Keep handlers thin and delegate business work to `internal/application`.
 
 Read the created order:
 
@@ -31,12 +31,12 @@ Read the created order:
 curl http://localhost:8080/v1/orders/<id>
 ```
 
-Update the associated user of an order:
+Replace an order's user and item lines:
 
 ```bash
 curl -X PUT http://localhost:8080/v1/orders/<id> \
   -H 'Content-Type: application/json' \
-  -d '{"userId":"user-456","productId":"<enabled-product-id>"}'
+  -d '{"userId":"user-456","items":[{"productId":"<enabled-product-id>","quantity":3}]}'
 ```
 
 List orders. `page` defaults to `1` and may not exceed `1000`; `pageSize` defaults to `10` and may not exceed `50`. Results are ordered by newest creation time first, with ID as a deterministic tie-breaker.
@@ -70,6 +70,8 @@ Run [004_add_orders_products_updated_at.sql](../migrations/mysql/004_add_orders_
 Run [005_add_orders_total_amount.sql](../migrations/mysql/005_add_orders_total_amount.sql) once on existing databases to add the order amount snapshot. Existing orders are initialized to `0` because their historical product price cannot be reconstructed safely.
 
 Run [006_add_product_shop_and_order_snapshot.sql](../migrations/mysql/006_add_product_shop_and_order_snapshot.sql) once on existing databases. It initializes historical `shop_id` and order `title` values to empty strings; backfill them from business data before using those products to create new orders.
+
+Run [007_create_order_items.sql](../migrations/mysql/007_create_order_items.sql) after the earlier order migrations. It creates `order_items` and backfills each historical order with one quantity-one line using its existing product snapshot. The legacy `orders.product_id` column remains for migration compatibility; new writes use `order_items` as the product source of truth.
 
 Run the MySQL-backed integration test after the local setup script:
 
