@@ -17,14 +17,14 @@ import (
 )
 
 type Controller struct {
-	create orderapp.CreateService
-	get    orderapp.GetService
-	list   orderapp.ListService
-	update orderapp.UpdateService
+	createService orderapp.CreateService
+	getService    orderapp.GetService
+	listService   orderapp.ListService
+	updateService orderapp.UpdateService
 }
 
 func New(create orderapp.CreateService, get orderapp.GetService, list orderapp.ListService, update orderapp.UpdateService) Controller {
-	return Controller{create: create, get: get, list: list, update: update}
+	return Controller{createService: create, getService: get, listService: list, updateService: update}
 }
 
 func (c Controller) RegisterRoutes(routes *gin.RouterGroup) {
@@ -96,7 +96,7 @@ func (c Controller) handleList(ctx *gin.Context) {
 }
 
 func (c Controller) Create(ctx context.Context, userID, productID string) (assembler.OrderResponse, error) {
-	order, err := c.create.Create(ctx, orderapp.CreateRequest{UserID: userID, ProductID: productID})
+	order, err := c.createService.Create(ctx, orderapp.CreateRequest{UserID: userID, ProductID: productID})
 	if err != nil {
 		return assembler.OrderResponse{}, err
 	}
@@ -104,7 +104,7 @@ func (c Controller) Create(ctx context.Context, userID, productID string) (assem
 }
 
 func (c Controller) Get(ctx context.Context, id string) (assembler.OrderResponse, error) {
-	order, err := c.get.Get(ctx, id)
+	order, err := c.getService.Get(ctx, id)
 	if err != nil {
 		return assembler.OrderResponse{}, err
 	}
@@ -112,7 +112,7 @@ func (c Controller) Get(ctx context.Context, id string) (assembler.OrderResponse
 }
 
 func (c Controller) Update(ctx context.Context, id, userID, productID string) (assembler.OrderResponse, error) {
-	order, err := c.update.Update(ctx, orderapp.UpdateRequest{ID: id, UserID: userID, ProductID: productID})
+	order, err := c.updateService.Update(ctx, orderapp.UpdateRequest{ID: id, UserID: userID, ProductID: productID})
 	if err != nil {
 		return assembler.OrderResponse{}, err
 	}
@@ -120,7 +120,7 @@ func (c Controller) Update(ctx context.Context, id, userID, productID string) (a
 }
 
 func (c Controller) List(ctx context.Context, request orderapp.ListRequest) (assembler.OrderPageResponse, error) {
-	result, err := c.list.List(ctx, request)
+	result, err := c.listService.List(ctx, request)
 	if err != nil {
 		return assembler.OrderPageResponse{}, err
 	}

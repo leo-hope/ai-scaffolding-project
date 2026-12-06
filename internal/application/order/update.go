@@ -15,16 +15,16 @@ type UpdateRequest struct {
 
 // UpdateService updates the fields that the order domain allows clients to modify.
 type UpdateService struct {
-	repository        orderdomain.Repository
+	orderRepository   orderdomain.Repository
 	productRepository productdomain.Repository
 }
 
 func NewUpdateService(repository orderdomain.Repository, productRepository productdomain.Repository) UpdateService {
-	return UpdateService{repository: repository, productRepository: productRepository}
+	return UpdateService{orderRepository: repository, productRepository: productRepository}
 }
 
 func (s UpdateService) Update(ctx context.Context, request UpdateRequest) (orderdomain.Order, error) {
-	existing, err := s.repository.FindByID(ctx, request.ID)
+	existing, err := s.orderRepository.FindByID(ctx, request.ID)
 	if err != nil {
 		return orderdomain.Order{}, err
 	}
@@ -35,8 +35,8 @@ func (s UpdateService) Update(ctx context.Context, request UpdateRequest) (order
 	if err != nil {
 		return orderdomain.Order{}, err
 	}
-	if err := s.repository.Save(ctx, updated); err != nil {
+	if err := s.orderRepository.Save(ctx, updated); err != nil {
 		return orderdomain.Order{}, err
 	}
-	return s.repository.FindByID(ctx, updated.ID)
+	return s.orderRepository.FindByID(ctx, updated.ID)
 }

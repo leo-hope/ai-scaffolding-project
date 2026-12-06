@@ -6,7 +6,7 @@ import (
 	orderdomain "github.com/your-org/ai-scaffolding-project/internal/domain/order"
 )
 
-// GetService retrieves one order through the domain repository port.
+// GetService retrieves one order through the domain orderRepository port.
 type GetService struct{ repository orderdomain.Repository }
 
 func NewGetService(repository orderdomain.Repository) GetService {

@@ -20,7 +20,7 @@ type ListResult struct {
 	TotalPages int
 }
 
-// ListService validates bounded pagination before querying the repository.
+// ListService validates bounded pagination before querying the orderRepository.
 type ListService struct{ repository orderdomain.Repository }
 
 func NewListService(repository orderdomain.Repository) ListService {
