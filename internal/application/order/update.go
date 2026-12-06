@@ -28,10 +28,11 @@ func (s UpdateService) Update(ctx context.Context, request UpdateRequest) (order
 	if err != nil {
 		return orderdomain.Order{}, err
 	}
-	if err := requireEnabledProduct(ctx, s.productRepository, request.ProductID); err != nil {
+	product, err := requireEnabledProduct(ctx, s.productRepository, request.ProductID)
+	if err != nil {
 		return orderdomain.Order{}, err
 	}
-	updated, err := existing.WithAttributes(request.UserID, request.ProductID)
+	updated, err := existing.WithAttributes(request.UserID, request.ProductID, product.Price)
 	if err != nil {
 		return orderdomain.Order{}, err
 	}

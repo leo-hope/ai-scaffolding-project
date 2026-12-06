@@ -23,7 +23,7 @@ curl -X POST http://localhost:8080/v1/orders \
   -d '{"userId":"user-123","productId":"<enabled-product-id>"}'
 ```
 
-Order and product responses include `updatedAt`, the most recent persistence timestamp. It is encoded as an RFC 3339 timestamp with fractional seconds when present. Route registration belongs in `internal/adapter/controller/gin_router.go`; keep its handlers thin and delegate business work to `internal/application`.
+Order responses include `totalAmount`, an integer total in minor currency units (for example, cents). It is calculated from the enabled product's price when the order is created or its product is changed. Order and product responses also include `updatedAt`, the most recent persistence timestamp. It is encoded as an RFC 3339 timestamp with fractional seconds when present. Route registration belongs in `internal/adapter/controller/gin_router.go`; keep its handlers thin and delegate business work to `internal/application`.
 
 Read the created order:
 
@@ -66,6 +66,8 @@ curl 'http://localhost:8080/v1/products?page=1&pageSize=10'
 For databases where `orders.product_id` was created as `TEXT` or `LONGTEXT`, run [003_fix_orders_product_id_type.sql](../migrations/mysql/003_fix_orders_product_id_type.sql) before creating the product ID index. It converts the column to `VARCHAR(36)` and creates the index only when absent.
 
 Run [004_add_orders_products_updated_at.sql](../migrations/mysql/004_add_orders_products_updated_at.sql) once on existing databases to add `updated_at`. The MySQL column refreshes itself on every SQL update; GORM also maintains it for service writes.
+
+Run [005_add_orders_total_amount.sql](../migrations/mysql/005_add_orders_total_amount.sql) once on existing databases to add the order amount snapshot. Existing orders are initialized to `0` because their historical product price cannot be reconstructed safely.
 
 Run the MySQL-backed integration test after the local setup script:
 

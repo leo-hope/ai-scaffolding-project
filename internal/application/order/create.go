@@ -24,15 +24,11 @@ func NewCreateService(repository orderdomain.Repository, productRepository produ
 }
 
 func (s CreateService) Create(ctx context.Context, request CreateRequest) (orderdomain.Order, error) {
-
-	// 检查商品有效性
-	if err := requireEnabledProduct(ctx, s.productRepository, request.ProductID); err != nil {
+	product, err := requireEnabledProduct(ctx, s.productRepository, request.ProductID)
+	if err != nil {
 		return orderdomain.Order{}, err
 	}
-
-	// 计算订单价格
-
-	created, err := orderdomain.New(uuid.NewString(), request.UserID, request.ProductID)
+	created, err := orderdomain.New(uuid.NewString(), request.UserID, request.ProductID, product.Price)
 	if err != nil {
 		return orderdomain.Order{}, err
 	}
@@ -42,13 +38,13 @@ func (s CreateService) Create(ctx context.Context, request CreateRequest) (order
 	return s.repository.FindByID(ctx, created.ID)
 }
 
-func requireEnabledProduct(ctx context.Context, repository productdomain.Repository, productID string) error {
+func requireEnabledProduct(ctx context.Context, repository productdomain.Repository, productID string) (productdomain.Product, error) {
 	found, err := repository.FindByID(ctx, productID)
 	if err != nil {
-		return err
+		return productdomain.Product{}, err
 	}
 	if !found.IsEnabled() {
-		return productdomain.ErrProductDisabled
+		return productdomain.Product{}, productdomain.ErrProductDisabled
 	}
-	return nil
+	return found, nil
 }

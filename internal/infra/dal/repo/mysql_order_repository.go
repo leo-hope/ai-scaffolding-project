@@ -33,7 +33,7 @@ func AutoMigrateOrder(db *gorm.DB) error {
 func (r *GormOrderRepository) Save(ctx context.Context, order orderdomain.Order) error {
 	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"user_id", "product_id", "status", "updated_at"}),
+		DoUpdates: clause.AssignmentColumns([]string{"user_id", "product_id", "total_amount", "status", "updated_at"}),
 	}).Create(orderRecordFromDomain(order)).Error
 }
 
@@ -70,20 +70,21 @@ func (r *GormOrderRepository) List(ctx context.Context, query orderdomain.PageQu
 
 // orderRecord is the infrastructure persistence model. Keep it separate from the domain entity.
 type orderRecord struct {
-	ID        string    `gorm:"column:id;type:varchar(36);size:36;primaryKey"`
-	UserID    string    `gorm:"column:user_id;type:varchar(36);size:36"`
-	ProductID string    `gorm:"column:product_id;type:varchar(36);size:36;index:idx_orders_product_id"`
-	Status    string    `gorm:"column:status;type:varchar(16);size:16"`
-	CreatedAt time.Time `gorm:"column:created_at;autoCreateTime"`
-	UpdatedAt time.Time `gorm:"column:updated_at;type:datetime(3);autoUpdateTime"`
+	ID          string    `gorm:"column:id;type:varchar(36);size:36;primaryKey"`
+	UserID      string    `gorm:"column:user_id;type:varchar(36);size:36"`
+	ProductID   string    `gorm:"column:product_id;type:varchar(36);size:36;index:idx_orders_product_id"`
+	TotalAmount int64     `gorm:"column:total_amount;type:bigint;not null;default:0"`
+	Status      string    `gorm:"column:status;type:varchar(16);size:16"`
+	CreatedAt   time.Time `gorm:"column:created_at;autoCreateTime"`
+	UpdatedAt   time.Time `gorm:"column:updated_at;type:datetime(3);autoUpdateTime"`
 }
 
 func (orderRecord) TableName() string { return "orders" }
 
 func orderRecordFromDomain(order orderdomain.Order) *orderRecord {
-	return &orderRecord{ID: order.ID, UserID: order.UserID, ProductID: order.ProductID, Status: string(order.Status), CreatedAt: order.CreatedAt, UpdatedAt: order.UpdatedAt}
+	return &orderRecord{ID: order.ID, UserID: order.UserID, ProductID: order.ProductID, TotalAmount: order.TotalAmount, Status: string(order.Status), CreatedAt: order.CreatedAt, UpdatedAt: order.UpdatedAt}
 }
 
 func (r orderRecord) toDomain() orderdomain.Order {
-	return orderdomain.Order{ID: r.ID, UserID: r.UserID, ProductID: r.ProductID, Status: orderdomain.Status(r.Status), CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
+	return orderdomain.Order{ID: r.ID, UserID: r.UserID, ProductID: r.ProductID, TotalAmount: r.TotalAmount, Status: orderdomain.Status(r.Status), CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
 }

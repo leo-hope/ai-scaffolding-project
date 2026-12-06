@@ -113,7 +113,7 @@ func TestNewRouter_ProductListAndValidation(t *testing.T) {
 	if err := json.Unmarshal(listResponse.Body.Bytes(), &page); err != nil {
 		t.Fatalf("decode list response: %v", err)
 	}
-	if len(page.Items) != 10 || page.Total != 14 || page.Page != 1 || page.PageSize != 10 || page.TotalPages != 2 {
+	if len(page.Items) != 10 || page.Total != 15 || page.Page != 1 || page.PageSize != 10 || page.TotalPages != 2 {
 		t.Fatalf("unexpected page: %#v", page)
 	}
 

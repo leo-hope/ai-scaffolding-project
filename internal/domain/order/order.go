@@ -11,12 +11,13 @@ type Status string
 const StatusCreated Status = "created"
 
 type Order struct {
-	ID        string
-	UserID    string
-	ProductID string
-	Status    Status
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID          string
+	UserID      string
+	ProductID   string
+	TotalAmount int64
+	Status      Status
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
 
 // PageQuery describes a bounded, one-based page request.
@@ -32,20 +33,21 @@ type Page struct {
 }
 
 // New applies the order creation invariant.
-func New(id, userID, productID string) (Order, error) {
-	if id == "" || userID == "" || productID == "" {
+func New(id, userID, productID string, totalAmount int64) (Order, error) {
+	if id == "" || userID == "" || productID == "" || totalAmount < 0 {
 		return Order{}, ErrInvalidOrder
 	}
-	return Order{ID: id, UserID: userID, ProductID: productID, Status: StatusCreated}, nil
+	return Order{ID: id, UserID: userID, ProductID: productID, TotalAmount: totalAmount, Status: StatusCreated}, nil
 }
 
 // WithAttributes applies the supported order modification while preserving identity and status.
-func (o Order) WithAttributes(userID, productID string) (Order, error) {
-	if o.ID == "" || userID == "" || productID == "" {
+func (o Order) WithAttributes(userID, productID string, totalAmount int64) (Order, error) {
+	if o.ID == "" || userID == "" || productID == "" || totalAmount < 0 {
 		return Order{}, ErrInvalidOrder
 	}
 	o.UserID = userID
 	o.ProductID = productID
+	o.TotalAmount = totalAmount
 	return o, nil
 }
 

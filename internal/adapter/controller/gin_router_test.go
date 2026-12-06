@@ -49,14 +49,18 @@ func TestNewRouter_CreateOrder(t *testing.T) {
 	}
 
 	var created struct {
-		ID        string    `json:"id"`
-		UpdatedAt time.Time `json:"updatedAt"`
+		ID          string    `json:"id"`
+		TotalAmount int64     `json:"totalAmount"`
+		UpdatedAt   time.Time `json:"updatedAt"`
 	}
 	if err := json.Unmarshal(response.Body.Bytes(), &created); err != nil {
 		t.Fatalf("decode create response: %v", err)
 	}
 	if created.UpdatedAt.IsZero() {
 		t.Fatal("created order updatedAt must be populated")
+	}
+	if created.TotalAmount != 100 {
+		t.Fatalf("totalAmount = %d, want 100", created.TotalAmount)
 	}
 
 	getRequest := httptest.NewRequest(http.MethodGet, "/v1/orders/"+created.ID, nil)
@@ -96,7 +100,7 @@ func TestNewRouter_UpdateOrder(t *testing.T) {
 		t.Fatalf("decode create response: %v", err)
 	}
 
-	updateRequest := httptest.NewRequest(http.MethodPut, "/v1/orders/"+created.ID, bytes.NewBufferString(`{"userId":"user-after","productId":"product-enabled"}`))
+	updateRequest := httptest.NewRequest(http.MethodPut, "/v1/orders/"+created.ID, bytes.NewBufferString(`{"userId":"user-after","productId":"product-enabled-2"}`))
 	updateRequest.Header.Set("Content-Type", "application/json")
 	updateResponse := httptest.NewRecorder()
 	router.ServeHTTP(updateResponse, updateRequest)
@@ -105,8 +109,10 @@ func TestNewRouter_UpdateOrder(t *testing.T) {
 	}
 
 	var updated struct {
-		UserID    string    `json:"userId"`
-		UpdatedAt time.Time `json:"updatedAt"`
+		UserID      string    `json:"userId"`
+		ProductID   string    `json:"productId"`
+		TotalAmount int64     `json:"totalAmount"`
+		UpdatedAt   time.Time `json:"updatedAt"`
 	}
 	if err := json.Unmarshal(updateResponse.Body.Bytes(), &updated); err != nil {
 		t.Fatalf("decode update response: %v", err)
@@ -116,6 +122,9 @@ func TestNewRouter_UpdateOrder(t *testing.T) {
 	}
 	if updated.UpdatedAt.IsZero() {
 		t.Fatal("updated order updatedAt must be populated")
+	}
+	if updated.ProductID != "product-enabled-2" || updated.TotalAmount != 250 {
+		t.Fatalf("updated productId/totalAmount = %q/%d, want product-enabled-2/250", updated.ProductID, updated.TotalAmount)
 	}
 }
 
@@ -215,6 +224,9 @@ func testRouter() (*gin.Engine, *repo.MemoryOrderRepository) {
 		panic(err)
 	}
 	if err := productRepository.Save(context.Background(), productdomain.Product{ID: "product-disabled", Name: "Disabled product", Price: 100, Status: productdomain.StatusDisabled}); err != nil {
+		panic(err)
+	}
+	if err := productRepository.Save(context.Background(), productdomain.Product{ID: "product-enabled-2", Name: "Premium product", Price: 250, Status: productdomain.StatusEnabled}); err != nil {
 		panic(err)
 	}
 	createService := orderapp.NewCreateService(repository, productRepository)

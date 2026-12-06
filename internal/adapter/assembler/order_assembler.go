@@ -8,11 +8,12 @@ import (
 )
 
 type OrderResponse struct {
-	ID        string    `json:"id"`
-	UserID    string    `json:"userId"`
-	ProductID string    `json:"productId"`
-	Status    string    `json:"status"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	ID          string    `json:"id"`
+	UserID      string    `json:"userId"`
+	ProductID   string    `json:"productId"`
+	TotalAmount int64     `json:"totalAmount"`
+	Status      string    `json:"status"`
+	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
 type OrderPageResponse struct {
@@ -24,7 +25,7 @@ type OrderPageResponse struct {
 }
 
 func ToOrderResponse(order orderdomain.Order) OrderResponse {
-	return OrderResponse{ID: order.ID, UserID: order.UserID, ProductID: order.ProductID, Status: string(order.Status), UpdatedAt: order.UpdatedAt}
+	return OrderResponse{ID: order.ID, UserID: order.UserID, ProductID: order.ProductID, TotalAmount: order.TotalAmount, Status: string(order.Status), UpdatedAt: order.UpdatedAt}
 }
 
 func ToOrderPageResponse(orders []orderdomain.Order, total int64, page, pageSize, totalPages int) OrderPageResponse {
