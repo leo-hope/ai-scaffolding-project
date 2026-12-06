@@ -13,8 +13,8 @@ import (
 // Config is the application configuration shared by all layers.
 type Config struct {
 	ServiceName string
-	Environment string
-	HTTPAddress string
+	Environment string // local
+	HTTPAddress string // :8080
 	Database    DatabaseConfig
 	Nacos       NacosConfig
 }

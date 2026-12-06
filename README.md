@@ -20,6 +20,7 @@ go test ./...
 
 ## 分层约定
 
+- `api`：对外提供的 RPC 接口，如gRPC。
 - `internal/adapter`：HTTP、gRPC、Dubbo、Pulsar、Job 等输入适配器。
 - `internal/application`：应用层和业务编排层。
 - `internal/domain`：领域实体、值对象和领域服务。
