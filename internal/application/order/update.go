@@ -32,7 +32,7 @@ func (s UpdateService) Update(ctx context.Context, request UpdateRequest) (order
 	if err != nil {
 		return orderdomain.Order{}, err
 	}
-	updated, err := existing.WithAttributes(request.UserID, request.ProductID, product.Price)
+	updated, err := existing.WithAttributes(request.UserID, request.ProductID, product.Name, product.ShopID, product.Price)
 	if err != nil {
 		return orderdomain.Order{}, err
 	}

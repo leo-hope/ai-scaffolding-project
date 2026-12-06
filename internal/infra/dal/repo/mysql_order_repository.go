@@ -33,7 +33,7 @@ func AutoMigrateOrder(db *gorm.DB) error {
 func (r *GormOrderRepository) Save(ctx context.Context, order orderdomain.Order) error {
 	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"user_id", "product_id", "total_amount", "status", "updated_at"}),
+		DoUpdates: clause.AssignmentColumns([]string{"user_id", "product_id", "title", "shop_id", "total_amount", "status", "updated_at"}),
 	}).Create(orderRecordFromDomain(order)).Error
 }
 
@@ -73,6 +73,8 @@ type orderRecord struct {
 	ID          string    `gorm:"column:id;type:varchar(36);size:36;primaryKey"`
 	UserID      string    `gorm:"column:user_id;type:varchar(36);size:36"`
 	ProductID   string    `gorm:"column:product_id;type:varchar(36);size:36;index:idx_orders_product_id"`
+	Title       string    `gorm:"column:title;type:varchar(255);size:255"`
+	ShopID      string    `gorm:"column:shop_id;type:varchar(36);size:36"`
 	TotalAmount int64     `gorm:"column:total_amount;type:bigint;not null;default:0"`
 	Status      string    `gorm:"column:status;type:varchar(16);size:16"`
 	CreatedAt   time.Time `gorm:"column:created_at;autoCreateTime"`
@@ -82,9 +84,9 @@ type orderRecord struct {
 func (orderRecord) TableName() string { return "orders" }
 
 func orderRecordFromDomain(order orderdomain.Order) *orderRecord {
-	return &orderRecord{ID: order.ID, UserID: order.UserID, ProductID: order.ProductID, TotalAmount: order.TotalAmount, Status: string(order.Status), CreatedAt: order.CreatedAt, UpdatedAt: order.UpdatedAt}
+	return &orderRecord{ID: order.ID, UserID: order.UserID, ProductID: order.ProductID, Title: order.Title, ShopID: order.ShopID, TotalAmount: order.TotalAmount, Status: string(order.Status), CreatedAt: order.CreatedAt, UpdatedAt: order.UpdatedAt}
 }
 
 func (r orderRecord) toDomain() orderdomain.Order {
-	return orderdomain.Order{ID: r.ID, UserID: r.UserID, ProductID: r.ProductID, TotalAmount: r.TotalAmount, Status: orderdomain.Status(r.Status), CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
+	return orderdomain.Order{ID: r.ID, UserID: r.UserID, ProductID: r.ProductID, Title: r.Title, ShopID: r.ShopID, TotalAmount: r.TotalAmount, Status: orderdomain.Status(r.Status), CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
 }

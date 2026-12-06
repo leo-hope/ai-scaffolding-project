@@ -28,7 +28,7 @@ func (s CreateService) Create(ctx context.Context, request CreateRequest) (order
 	if err != nil {
 		return orderdomain.Order{}, err
 	}
-	created, err := orderdomain.New(uuid.NewString(), request.UserID, request.ProductID, product.Price)
+	created, err := orderdomain.New(uuid.NewString(), request.UserID, request.ProductID, product.Name, product.ShopID, product.Price)
 	if err != nil {
 		return orderdomain.Order{}, err
 	}

@@ -53,7 +53,7 @@ func TestOrderHTTPMySQLIntegration(t *testing.T) {
 		productcontroller.New(productService),
 	)
 
-	productRequest := httptest.NewRequest(http.MethodPost, "/v1/products", bytes.NewBufferString(`{"name":"MySQL product","price":100}`))
+	productRequest := httptest.NewRequest(http.MethodPost, "/v1/products", bytes.NewBufferString(`{"shopId":"mysql-shop","name":"MySQL product","price":100}`))
 	productRequest.Header.Set("Content-Type", "application/json")
 	productResponse := httptest.NewRecorder()
 	router.ServeHTTP(productResponse, productRequest)

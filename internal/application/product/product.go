@@ -10,6 +10,7 @@ import (
 )
 
 type CreateRequest struct {
+	ShopID string
 	Name   string
 	Price  int64
 	Status productdomain.Status
@@ -42,7 +43,7 @@ func NewService(repository productdomain.Repository) Service {
 }
 
 func (s Service) Create(ctx context.Context, request CreateRequest) (productdomain.Product, error) {
-	created, err := productdomain.New(uuid.NewString(), request.Name, request.Price, request.Status)
+	created, err := productdomain.New(uuid.NewString(), request.ShopID, request.Name, request.Price, request.Status)
 	if err != nil {
 		return productdomain.Product{}, err
 	}

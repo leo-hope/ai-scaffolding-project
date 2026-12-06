@@ -50,6 +50,8 @@ func TestNewRouter_CreateOrder(t *testing.T) {
 
 	var created struct {
 		ID          string    `json:"id"`
+		Title       string    `json:"title"`
+		ShopID      string    `json:"shopId"`
 		TotalAmount int64     `json:"totalAmount"`
 		UpdatedAt   time.Time `json:"updatedAt"`
 	}
@@ -61,6 +63,9 @@ func TestNewRouter_CreateOrder(t *testing.T) {
 	}
 	if created.TotalAmount != 100 {
 		t.Fatalf("totalAmount = %d, want 100", created.TotalAmount)
+	}
+	if created.Title != "Product" || created.ShopID != "shop-1" {
+		t.Fatalf("title/shopId = %q/%q, want Product/shop-1", created.Title, created.ShopID)
 	}
 
 	getRequest := httptest.NewRequest(http.MethodGet, "/v1/orders/"+created.ID, nil)
@@ -111,6 +116,8 @@ func TestNewRouter_UpdateOrder(t *testing.T) {
 	var updated struct {
 		UserID      string    `json:"userId"`
 		ProductID   string    `json:"productId"`
+		Title       string    `json:"title"`
+		ShopID      string    `json:"shopId"`
 		TotalAmount int64     `json:"totalAmount"`
 		UpdatedAt   time.Time `json:"updatedAt"`
 	}
@@ -123,8 +130,8 @@ func TestNewRouter_UpdateOrder(t *testing.T) {
 	if updated.UpdatedAt.IsZero() {
 		t.Fatal("updated order updatedAt must be populated")
 	}
-	if updated.ProductID != "product-enabled-2" || updated.TotalAmount != 250 {
-		t.Fatalf("updated productId/totalAmount = %q/%d, want product-enabled-2/250", updated.ProductID, updated.TotalAmount)
+	if updated.ProductID != "product-enabled-2" || updated.Title != "Premium product" || updated.ShopID != "shop-2" || updated.TotalAmount != 250 {
+		t.Fatalf("updated product snapshot = %#v, want product-enabled-2/Premium product/shop-2/250", updated)
 	}
 }
 
@@ -220,13 +227,13 @@ func testRouter() (*gin.Engine, *repo.MemoryOrderRepository) {
 	gin.SetMode(gin.TestMode)
 	repository := repo.NewMemoryOrderRepository()
 	productRepository := repo.NewMemoryProductRepository()
-	if err := productRepository.Save(context.Background(), productdomain.Product{ID: "product-enabled", Name: "Product", Price: 100, Status: productdomain.StatusEnabled}); err != nil {
+	if err := productRepository.Save(context.Background(), productdomain.Product{ID: "product-enabled", ShopID: "shop-1", Name: "Product", Price: 100, Status: productdomain.StatusEnabled}); err != nil {
 		panic(err)
 	}
-	if err := productRepository.Save(context.Background(), productdomain.Product{ID: "product-disabled", Name: "Disabled product", Price: 100, Status: productdomain.StatusDisabled}); err != nil {
+	if err := productRepository.Save(context.Background(), productdomain.Product{ID: "product-disabled", ShopID: "shop-1", Name: "Disabled product", Price: 100, Status: productdomain.StatusDisabled}); err != nil {
 		panic(err)
 	}
-	if err := productRepository.Save(context.Background(), productdomain.Product{ID: "product-enabled-2", Name: "Premium product", Price: 250, Status: productdomain.StatusEnabled}); err != nil {
+	if err := productRepository.Save(context.Background(), productdomain.Product{ID: "product-enabled-2", ShopID: "shop-2", Name: "Premium product", Price: 250, Status: productdomain.StatusEnabled}); err != nil {
 		panic(err)
 	}
 	createService := orderapp.NewCreateService(repository, productRepository)

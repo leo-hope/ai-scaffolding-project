@@ -12,6 +12,8 @@ func TestOrderRecordDomainMapping(t *testing.T) {
 		ID:          "order-1",
 		UserID:      "user-1",
 		ProductID:   "product-1",
+		Title:       "Product",
+		ShopID:      "shop-1",
 		TotalAmount: 1099,
 		Status:      orderdomain.StatusCreated,
 		CreatedAt:   time.Date(2026, 12, 5, 1, 2, 3, 0, time.UTC),

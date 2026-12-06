@@ -11,6 +11,8 @@ type OrderResponse struct {
 	ID          string    `json:"id"`
 	UserID      string    `json:"userId"`
 	ProductID   string    `json:"productId"`
+	Title       string    `json:"title"`
+	ShopID      string    `json:"shopId"`
 	TotalAmount int64     `json:"totalAmount"`
 	Status      string    `json:"status"`
 	UpdatedAt   time.Time `json:"updatedAt"`
@@ -25,7 +27,7 @@ type OrderPageResponse struct {
 }
 
 func ToOrderResponse(order orderdomain.Order) OrderResponse {
-	return OrderResponse{ID: order.ID, UserID: order.UserID, ProductID: order.ProductID, TotalAmount: order.TotalAmount, Status: string(order.Status), UpdatedAt: order.UpdatedAt}
+	return OrderResponse{ID: order.ID, UserID: order.UserID, ProductID: order.ProductID, Title: order.Title, ShopID: order.ShopID, TotalAmount: order.TotalAmount, Status: string(order.Status), UpdatedAt: order.UpdatedAt}
 }
 
 func ToOrderPageResponse(orders []orderdomain.Order, total int64, page, pageSize, totalPages int) OrderPageResponse {

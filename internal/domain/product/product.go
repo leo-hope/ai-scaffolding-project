@@ -16,6 +16,7 @@ const (
 
 type Product struct {
 	ID        string
+	ShopID    string
 	Name      string
 	Price     int64
 	Status    Status
@@ -34,8 +35,8 @@ type PageQuery struct {
 	PageSize int
 }
 
-func New(id, name string, price int64, status Status) (Product, error) {
-	product := Product{ID: id, Name: strings.TrimSpace(name), Price: price, Status: status}
+func New(id, shopID, name string, price int64, status Status) (Product, error) {
+	product := Product{ID: id, ShopID: strings.TrimSpace(shopID), Name: strings.TrimSpace(name), Price: price, Status: status}
 	if err := product.Validate(); err != nil {
 		return Product{}, err
 	}
@@ -60,7 +61,7 @@ func (p Product) Disable() Product {
 func (p Product) IsEnabled() bool { return p.Status == StatusEnabled }
 
 func (p Product) Validate() error {
-	if p.ID == "" || p.Name == "" || p.Price < 0 {
+	if p.ID == "" || p.ShopID == "" || p.Name == "" || p.Price < 0 {
 		return ErrInvalidProduct
 	}
 	if p.Status != StatusEnabled && p.Status != StatusDisabled {

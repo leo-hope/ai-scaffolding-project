@@ -28,14 +28,21 @@ func (c Controller) RegisterRoutes(routes *gin.RouterGroup) {
 	routes.DELETE("/products/:id", c.handleDelete)
 }
 
-type body struct {
+type createBody struct {
+	ShopID string `json:"shopId" binding:"required"`
+	Name   string `json:"name"`
+	Price  int64  `json:"price"`
+	Status string `json:"status"`
+}
+
+type updateBody struct {
 	Name   string `json:"name"`
 	Price  int64  `json:"price"`
 	Status string `json:"status"`
 }
 
 func (c Controller) handleCreate(ctx *gin.Context) {
-	var body body
+	var body createBody
 	if err := ctx.ShouldBindJSON(&body); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid product request"})
 		return
@@ -44,7 +51,7 @@ func (c Controller) handleCreate(ctx *gin.Context) {
 	if status == "" {
 		status = productdomain.StatusEnabled
 	}
-	product, err := c.service.Create(ctx.Request.Context(), productapp.CreateRequest{Name: body.Name, Price: body.Price, Status: status})
+	product, err := c.service.Create(ctx.Request.Context(), productapp.CreateRequest{ShopID: strings.TrimSpace(body.ShopID), Name: body.Name, Price: body.Price, Status: status})
 	if err != nil {
 		writeError(ctx, err)
 		return
@@ -62,7 +69,7 @@ func (c Controller) handleGet(ctx *gin.Context) {
 }
 
 func (c Controller) handleUpdate(ctx *gin.Context) {
-	var body body
+	var body updateBody
 	if err := ctx.ShouldBindJSON(&body); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid product request"})
 		return

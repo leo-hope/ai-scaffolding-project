@@ -11,7 +11,7 @@ import (
 
 func TestNewRouter_ProductCRUD(t *testing.T) {
 	router, _ := testRouter()
-	createRequest := httptest.NewRequest(http.MethodPost, "/v1/products", bytes.NewBufferString(`{"name":"Starter","price":9900}`))
+	createRequest := httptest.NewRequest(http.MethodPost, "/v1/products", bytes.NewBufferString(`{"shopId":"shop-1","name":"Starter","price":9900}`))
 	createRequest.Header.Set("Content-Type", "application/json")
 	createResponse := httptest.NewRecorder()
 	router.ServeHTTP(createResponse, createRequest)
@@ -21,6 +21,7 @@ func TestNewRouter_ProductCRUD(t *testing.T) {
 
 	var created struct {
 		ID        string    `json:"id"`
+		ShopID    string    `json:"shopId"`
 		Status    string    `json:"status"`
 		UpdatedAt time.Time `json:"updatedAt"`
 	}
@@ -29,6 +30,9 @@ func TestNewRouter_ProductCRUD(t *testing.T) {
 	}
 	if created.Status != "enabled" {
 		t.Fatalf("status = %q, want enabled", created.Status)
+	}
+	if created.ShopID != "shop-1" {
+		t.Fatalf("shopId = %q, want shop-1", created.ShopID)
 	}
 	if created.UpdatedAt.IsZero() {
 		t.Fatal("created product updatedAt must be populated")
@@ -88,7 +92,7 @@ func TestNewRouter_ProductCRUD(t *testing.T) {
 func TestNewRouter_ProductListAndValidation(t *testing.T) {
 	router, _ := testRouter()
 	for index := 0; index < 12; index++ {
-		request := httptest.NewRequest(http.MethodPost, "/v1/products", bytes.NewBufferString(`{"name":"Product","price":100}`))
+		request := httptest.NewRequest(http.MethodPost, "/v1/products", bytes.NewBufferString(`{"shopId":"shop-1","name":"Product","price":100}`))
 		request.Header.Set("Content-Type", "application/json")
 		response := httptest.NewRecorder()
 		router.ServeHTTP(response, request)
@@ -117,12 +121,20 @@ func TestNewRouter_ProductListAndValidation(t *testing.T) {
 		t.Fatalf("unexpected page: %#v", page)
 	}
 
-	invalidRequest := httptest.NewRequest(http.MethodPost, "/v1/products", bytes.NewBufferString(`{"name":"","price":-1}`))
+	invalidRequest := httptest.NewRequest(http.MethodPost, "/v1/products", bytes.NewBufferString(`{"shopId":"shop-1","name":"","price":-1}`))
 	invalidRequest.Header.Set("Content-Type", "application/json")
 	invalidResponse := httptest.NewRecorder()
 	router.ServeHTTP(invalidResponse, invalidRequest)
 	if invalidResponse.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("invalid status = %d, want %d", invalidResponse.Code, http.StatusUnprocessableEntity)
+	}
+
+	missingShopRequest := httptest.NewRequest(http.MethodPost, "/v1/products", bytes.NewBufferString(`{"name":"Product","price":100}`))
+	missingShopRequest.Header.Set("Content-Type", "application/json")
+	missingShopResponse := httptest.NewRecorder()
+	router.ServeHTTP(missingShopResponse, missingShopRequest)
+	if missingShopResponse.Code != http.StatusBadRequest {
+		t.Fatalf("missing shopId status = %d, want %d", missingShopResponse.Code, http.StatusBadRequest)
 	}
 }
 
