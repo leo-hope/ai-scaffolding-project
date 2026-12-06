@@ -147,11 +147,11 @@ func (orderItemRecord) TableName() string { return "order_items" }
 func orderItemRecordsFromDomain(orderID string, items []orderdomain.OrderItem) []orderItemRecord {
 	records := make([]orderItemRecord, 0, len(items))
 	for _, item := range items {
-		records = append(records, orderItemRecord{OrderID: orderID, ProductID: item.ProductID, Title: item.Title, ShopID: item.ShopID, UnitPrice: item.UnitPrice, Quantity: item.Quantity, TotalAmount: item.TotalAmount})
+		records = append(records, orderItemRecord{OrderID: orderID, ProductID: item.ProductID, Title: item.Title, ShopID: item.ShopID, UnitPrice: item.UnitPrice, Quantity: item.Quantity, TotalAmount: item.TotalAmount, CreatedAt: item.CreatedAt, UpdatedAt: item.UpdatedAt})
 	}
 	return records
 }
 
 func (r orderItemRecord) toDomain() orderdomain.OrderItem {
-	return orderdomain.OrderItem{ID: r.ID, ProductID: r.ProductID, Title: r.Title, ShopID: r.ShopID, UnitPrice: r.UnitPrice, Quantity: r.Quantity, TotalAmount: r.TotalAmount}
+	return orderdomain.OrderItem{ID: r.ID, ProductID: r.ProductID, Title: r.Title, ShopID: r.ShopID, UnitPrice: r.UnitPrice, Quantity: r.Quantity, TotalAmount: r.TotalAmount, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
 }

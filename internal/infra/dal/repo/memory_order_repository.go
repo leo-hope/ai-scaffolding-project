@@ -42,11 +42,12 @@ func (r *MemoryOrderRepository) Save(_ context.Context, order orderdomain.Order)
 		if order.Items[index].ID == 0 {
 			r.nextItemID++
 			order.Items[index].ID = r.nextItemID
-			continue
 		}
 		if order.Items[index].ID > r.nextItemID {
 			r.nextItemID = order.Items[index].ID
 		}
+		order.Items[index].CreatedAt = now
+		order.Items[index].UpdatedAt = now
 	}
 	stored.order = order
 	r.orders[order.ID] = stored

@@ -31,8 +31,8 @@ func TestOrderRecordDomainMapping(t *testing.T) {
 }
 
 func TestOrderItemRecordDomainMapping(t *testing.T) {
-	item := orderdomain.OrderItem{ID: 42, ProductID: "product-1", Title: "Product", ShopID: "shop-1", UnitPrice: 1099, Quantity: 2, TotalAmount: 2198}
-	record := orderItemRecord{ID: item.ID, OrderID: "order-1", ProductID: item.ProductID, Title: item.Title, ShopID: item.ShopID, UnitPrice: item.UnitPrice, Quantity: item.Quantity, TotalAmount: item.TotalAmount}
+	item := orderdomain.OrderItem{ID: 42, ProductID: "product-1", Title: "Product", ShopID: "shop-1", UnitPrice: 1099, Quantity: 2, TotalAmount: 2198, CreatedAt: time.Date(2026, 12, 5, 1, 2, 3, 0, time.UTC), UpdatedAt: time.Date(2026, 12, 5, 4, 5, 6, 0, time.UTC)}
+	record := orderItemRecord{ID: item.ID, OrderID: "order-1", ProductID: item.ProductID, Title: item.Title, ShopID: item.ShopID, UnitPrice: item.UnitPrice, Quantity: item.Quantity, TotalAmount: item.TotalAmount, CreatedAt: item.CreatedAt, UpdatedAt: item.UpdatedAt}
 	if got := record.toDomain(); !reflect.DeepEqual(got, item) {
 		t.Fatalf("domain item = %#v, want %#v", got, item)
 	}

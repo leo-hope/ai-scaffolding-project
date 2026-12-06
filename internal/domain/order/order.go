@@ -33,6 +33,8 @@ type OrderItem struct {
 	UnitPrice   int64
 	Quantity    int64
 	TotalAmount int64
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
 
 // PageQuery describes a bounded, one-based page request.

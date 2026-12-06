@@ -54,10 +54,12 @@ func TestNewRouter_CreateOrder(t *testing.T) {
 		ShopID      string `json:"shopId"`
 		TotalAmount int64  `json:"totalAmount"`
 		Items       []struct {
-			ID          int64  `json:"id"`
-			ProductID   string `json:"productId"`
-			Quantity    int64  `json:"quantity"`
-			TotalAmount int64  `json:"totalAmount"`
+			ID          int64     `json:"id"`
+			ProductID   string    `json:"productId"`
+			Quantity    int64     `json:"quantity"`
+			TotalAmount int64     `json:"totalAmount"`
+			CreatedAt   time.Time `json:"createdAt"`
+			UpdatedAt   time.Time `json:"updatedAt"`
 		} `json:"items"`
 		CreatedAt time.Time `json:"createdAt"`
 		UpdatedAt time.Time `json:"updatedAt"`
@@ -79,6 +81,9 @@ func TestNewRouter_CreateOrder(t *testing.T) {
 	}
 	if len(created.Items) != 2 || created.Items[0].ID == 0 || created.Items[1].ID == 0 || created.Items[0].ProductID != "product-enabled" || created.Items[0].Quantity != 2 || created.Items[0].TotalAmount != 200 || created.Items[1].TotalAmount != 250 {
 		t.Fatalf("items = %#v, want two product snapshots", created.Items)
+	}
+	if created.Items[0].CreatedAt.IsZero() || created.Items[0].UpdatedAt.IsZero() || created.Items[1].CreatedAt.IsZero() || created.Items[1].UpdatedAt.IsZero() {
+		t.Fatalf("item timestamps must be populated: %#v", created.Items)
 	}
 
 	getRequest := httptest.NewRequest(http.MethodGet, "/v1/orders/"+created.ID, nil)
@@ -142,9 +147,11 @@ func TestNewRouter_UpdateOrder(t *testing.T) {
 		TotalAmount int64     `json:"totalAmount"`
 		UpdatedAt   time.Time `json:"updatedAt"`
 		Items       []struct {
-			ID        int64  `json:"id"`
-			ProductID string `json:"productId"`
-			Quantity  int64  `json:"quantity"`
+			ID        int64     `json:"id"`
+			ProductID string    `json:"productId"`
+			Quantity  int64     `json:"quantity"`
+			CreatedAt time.Time `json:"createdAt"`
+			UpdatedAt time.Time `json:"updatedAt"`
 		} `json:"items"`
 	}
 	if err := json.Unmarshal(updateResponse.Body.Bytes(), &updated); err != nil {
@@ -158,6 +165,9 @@ func TestNewRouter_UpdateOrder(t *testing.T) {
 	}
 	if updated.Title != "Premium product" || updated.ShopID != "shop-2" || updated.TotalAmount != 750 || len(updated.Items) != 1 || updated.Items[0].ID == 0 || updated.Items[0].ProductID != "product-enabled-2" || updated.Items[0].Quantity != 3 {
 		t.Fatalf("updated product snapshot = %#v, want product-enabled-2/Premium product/shop-2/750", updated)
+	}
+	if updated.Items[0].CreatedAt.IsZero() || updated.Items[0].UpdatedAt.IsZero() {
+		t.Fatalf("updated item timestamps must be populated: %#v", updated.Items[0])
 	}
 }
 

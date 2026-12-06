@@ -20,13 +20,15 @@ type OrderResponse struct {
 }
 
 type OrderItemResponse struct {
-	ID          int64  `json:"id"`
-	ProductID   string `json:"productId"`
-	Title       string `json:"title"`
-	ShopID      string `json:"shopId"`
-	UnitPrice   int64  `json:"unitPrice"`
-	Quantity    int64  `json:"quantity"`
-	TotalAmount int64  `json:"totalAmount"`
+	ID          int64     `json:"id"`
+	ProductID   string    `json:"productId"`
+	Title       string    `json:"title"`
+	ShopID      string    `json:"shopId"`
+	UnitPrice   int64     `json:"unitPrice"`
+	Quantity    int64     `json:"quantity"`
+	TotalAmount int64     `json:"totalAmount"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
 type OrderPageResponse struct {
@@ -40,7 +42,7 @@ type OrderPageResponse struct {
 func ToOrderResponse(order orderdomain.Order) OrderResponse {
 	items := make([]OrderItemResponse, 0, len(order.Items))
 	for _, item := range order.Items {
-		items = append(items, OrderItemResponse{ID: item.ID, ProductID: item.ProductID, Title: item.Title, ShopID: item.ShopID, UnitPrice: item.UnitPrice, Quantity: item.Quantity, TotalAmount: item.TotalAmount})
+		items = append(items, OrderItemResponse{ID: item.ID, ProductID: item.ProductID, Title: item.Title, ShopID: item.ShopID, UnitPrice: item.UnitPrice, Quantity: item.Quantity, TotalAmount: item.TotalAmount, CreatedAt: item.CreatedAt, UpdatedAt: item.UpdatedAt})
 	}
 	return OrderResponse{ID: order.ID, UserID: order.UserID, Title: order.Title, ShopID: order.ShopID, TotalAmount: order.TotalAmount, Status: string(order.Status), Items: items, CreatedAt: order.CreatedAt, UpdatedAt: order.UpdatedAt}
 }

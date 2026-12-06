@@ -23,7 +23,7 @@ curl -X POST http://localhost:8080/v1/orders \
   -d '{"userId":"user-123","items":[{"productId":"<enabled-product-id>","quantity":2}]}'
 ```
 
-Order responses include `items`; each line contains its generated numeric `id` plus immutable product, title, shop, unit-price, quantity, and line-total snapshots. `totalAmount` is the sum of all line totals in minor currency units (for example, cents). Root `title` and `shopId` are retained for compatibility and come from the first line item. Responses also include `createdAt` and `updatedAt`, encoded as RFC 3339 timestamps with fractional seconds when present. Keep handlers thin and delegate business work to `internal/application`.
+Order responses include `items`; each line contains its generated numeric `id`, immutable product snapshot, and its own `createdAt` and `updatedAt` timestamps. `totalAmount` is the sum of all line totals in minor currency units (for example, cents). Root `title` and `shopId` are retained for compatibility and come from the first line item. Timestamps are encoded as RFC 3339 timestamps with fractional seconds when present. Keep handlers thin and delegate business work to `internal/application`.
 
 Read the created order:
 
