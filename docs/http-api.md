@@ -63,15 +63,7 @@ curl 'http://localhost:8080/v1/products?page=1&pageSize=10'
 
 `PUT /v1/products/:id` requires `name`, `price`, and `status` (`enabled` or `disabled`). `DELETE /v1/products/:id` marks the product disabled; it preserves historical order references and disabled products cannot be used for new or modified orders.
 
-For databases where `orders.product_id` was created as `TEXT` or `LONGTEXT`, run [003_fix_orders_product_id_type.sql](../migrations/mysql/003_fix_orders_product_id_type.sql) before creating the product ID index. It converts the column to `VARCHAR(36)` and creates the index only when absent.
-
-Run [004_add_orders_products_updated_at.sql](../migrations/mysql/004_add_orders_products_updated_at.sql) once on existing databases to add `updated_at`. The MySQL column refreshes itself on every SQL update; GORM also maintains it for service writes.
-
-Run [005_add_orders_total_amount.sql](../migrations/mysql/005_add_orders_total_amount.sql) once on existing databases to add the order amount snapshot. Existing orders are initialized to `0` because their historical product price cannot be reconstructed safely.
-
-Run [006_add_product_shop_and_order_snapshot.sql](../migrations/mysql/006_add_product_shop_and_order_snapshot.sql) once on existing databases. It initializes historical `shop_id` and order `title` values to empty strings; backfill them from business data before using those products to create new orders.
-
-Run [007_create_order_items.sql](../migrations/mysql/007_create_order_items.sql) after the earlier order migrations. It creates `order_items` and backfills each historical order with one quantity-one line using its existing product snapshot. The legacy `orders.product_id` column remains for migration compatibility; new writes use `order_items` as the product source of truth.
+For a new MySQL database, import [schema.sql](../migrations/mysql/schema.sql) before starting the service with automatic migration disabled. The script contains the final `products`, `orders`, and `order_items` schemas and is not an upgrade path for an existing database.
 
 Run the MySQL-backed integration test after the local setup script:
 
