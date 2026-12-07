@@ -8,7 +8,7 @@ require (
 	gorm.io/driver/mysql v1.99.0
 	gorm.io/gen v0.99.7
 	gorm.io/gorm v1.99.8
-	gorm.io/plugin/dbresolver v1.6.2
+	gorm.io/plugin/dbresolver v1.4.1
 )
 
 require (
