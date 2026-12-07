@@ -1,4 +1,4 @@
 # Used only by the ORM generator. Prefer GEN_DSN in your shell or CI.
 [database]
 # Example: app:password@tcp(127.0.0.1:3306)/app?charset=utf8mb4&parseTime=True&loc=Local
-dsn = "<set-via-GEN_DSN-or-replace-this-value>"
+dsn = "ai_scaffolding:65B26745CCF245DFA9607A2ACFC198D9C5C37B0F78374871AC6AD16C546DF6ED@tcp(127.0.0.1:3306)/ai_scaffolding_project?charset=utf8mb4&parseTime=true&loc=Local"
