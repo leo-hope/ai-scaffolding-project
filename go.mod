@@ -5,6 +5,7 @@ go 1.26.11
 require (
 	github.com/gin-gonic/gin v1.12.0
 	github.com/google/uuid v1.6.0
+	gopkg.in/natefinch/lumberjack.v2 v2.2.1
 	gorm.io/driver/mysql v1.99.0
 	gorm.io/gen v0.99.7
 	gorm.io/gorm v1.99.8

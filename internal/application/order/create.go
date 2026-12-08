@@ -3,6 +3,7 @@ package order
 
 import (
 	"context"
+	"log"
 	"strings"
 
 	"github.com/google/uuid"
@@ -31,6 +32,8 @@ func NewCreateService(repository orderdomain.Repository, productRepository produ
 }
 
 func (s CreateService) Create(ctx context.Context, request CreateRequest) (orderdomain.Order, error) {
+	log.Printf("Create Order start, %+v", request)
+
 	items, err := resolveOrderItems(ctx, s.productRepository, request.Items)
 	if err != nil {
 		return orderdomain.Order{}, err
@@ -42,6 +45,7 @@ func (s CreateService) Create(ctx context.Context, request CreateRequest) (order
 	if err := s.repository.Save(ctx, created); err != nil {
 		return orderdomain.Order{}, err
 	}
+	log.Printf("Create Order end")
 	return s.repository.FindByID(ctx, created.ID)
 }
 

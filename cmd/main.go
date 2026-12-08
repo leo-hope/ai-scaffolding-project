@@ -13,6 +13,7 @@ import (
 	"github.com/your-org/ai-scaffolding-project/config"
 	"github.com/your-org/ai-scaffolding-project/internal/bootstrap"
 	"github.com/your-org/ai-scaffolding-project/internal/common/commoninit"
+	applog "github.com/your-org/ai-scaffolding-project/internal/common/log"
 )
 
 func main() {
@@ -22,6 +23,16 @@ func main() {
 	if err := config.InitConfig(); err != nil {
 		log.Fatal(err)
 	}
+	applicationConfig := config.Current()
+	closeLog, err := applog.Init(applicationConfig.Environment, applicationConfig.Log)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer func() {
+		if err := closeLog(); err != nil {
+			log.Printf("log close failed: %v", err)
+		}
+	}()
 	if err := config.InitDynamicConfig(); err != nil {
 		log.Fatal(err)
 	}
@@ -29,7 +40,6 @@ func main() {
 		log.Fatal(err)
 	}
 
-	applicationConfig := config.Current()
 	application, err := bootstrap.New(ctx, applicationConfig.Database)
 	if err != nil {
 		log.Fatal(err)

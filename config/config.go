@@ -16,6 +16,7 @@ type Config struct {
 	Environment string // local
 	HTTPAddress string // :8080
 	Database    DatabaseConfig
+	Log         LogConfig
 	Nacos       NacosConfig
 }
 
@@ -23,6 +24,15 @@ type Config struct {
 type DatabaseConfig struct {
 	MySQLDSN    string
 	AutoMigrate bool
+}
+
+// LogConfig controls the application's rolling file logger.
+type LogConfig struct {
+	File       string
+	MaxSizeMB  int
+	MaxBackups int
+	MaxAgeDays int
+	Compress   bool
 }
 
 // NacosConfig contains the connection information required by a Nacos client.
@@ -33,7 +43,7 @@ type NacosConfig struct {
 	Group     string
 }
 
-var current = Config{ServiceName: "ai-scaffolding-project", Environment: "local", HTTPAddress: ":8080"}
+var current = Config{ServiceName: "ai-scaffolding-project", Environment: "local", HTTPAddress: ":8080", Log: defaultLogConfig()}
 
 // InitConfig loads static configuration. Replace environment reads with your config provider as needed.
 func InitConfig() error {
@@ -58,6 +68,9 @@ func InitConfig() error {
 		}
 		current.Database.AutoMigrate = autoMigrate
 	}
+	if err := loadLogConfig(); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -72,6 +85,20 @@ func (c Config) Validate() error {
 	if c.HTTPAddress == "" {
 		return fmt.Errorf("config: HTTP address is required")
 	}
+	if err := c.Log.Validate(); err != nil {
+		return err
+	}
+	return nil
+}
+
+// Validate verifies that rolling log settings are usable.
+func (c LogConfig) Validate() error {
+	if strings.TrimSpace(c.File) == "" {
+		return errors.New("config: LOG_FILE is required")
+	}
+	if c.MaxSizeMB <= 0 || c.MaxBackups < 0 || c.MaxAgeDays < 0 {
+		return errors.New("config: log rotation values are invalid")
+	}
 	return nil
 }
 
@@ -81,6 +108,41 @@ func (c DatabaseConfig) Validate() error {
 		return errors.New("config: MYSQL_DSN is required")
 	}
 	return nil
+}
+
+func defaultLogConfig() LogConfig {
+	return LogConfig{File: "log/ai-scaffolding-project.log", MaxSizeMB: 100, MaxBackups: 10, MaxAgeDays: 30, Compress: true}
+}
+
+func loadLogConfig() error {
+	current.Log = defaultLogConfig()
+	if value := strings.TrimSpace(os.Getenv("LOG_FILE")); value != "" {
+		current.Log.File = value
+	}
+	for _, setting := range []struct {
+		name  string
+		value *int
+	}{
+		{name: "LOG_MAX_SIZE_MB", value: &current.Log.MaxSizeMB},
+		{name: "LOG_MAX_BACKUPS", value: &current.Log.MaxBackups},
+		{name: "LOG_MAX_AGE_DAYS", value: &current.Log.MaxAgeDays},
+	} {
+		if raw := os.Getenv(setting.name); raw != "" {
+			value, err := strconv.Atoi(raw)
+			if err != nil {
+				return fmt.Errorf("config: parse %s: %w", setting.name, err)
+			}
+			*setting.value = value
+		}
+	}
+	if raw := os.Getenv("LOG_COMPRESS"); raw != "" {
+		compress, err := strconv.ParseBool(raw)
+		if err != nil {
+			return fmt.Errorf("config: parse LOG_COMPRESS: %w", err)
+		}
+		current.Log.Compress = compress
+	}
+	return current.Log.Validate()
 }
 
 func loadLocalEnv(path string) error {
